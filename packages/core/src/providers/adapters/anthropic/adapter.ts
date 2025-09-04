@@ -7,12 +7,16 @@
 import {
   CountTokensResponse,
   GenerateContentResponse,
+  EmbedContentResponse,
+} from '@google/genai';
+
+import type {
   GenerateContentParameters,
   CountTokensParameters,
-  EmbedContentResponse,
   EmbedContentParameters,
 } from '@google/genai';
-import { BaseAdapter, UserProviderConfig } from '../../base-adapter.js';
+
+import { BaseAdapter, type UserProviderConfig } from '../../base-adapter.js';
 
 /**
  * Anthropic Claude API 适配器

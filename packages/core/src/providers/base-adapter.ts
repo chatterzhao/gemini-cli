@@ -5,14 +5,17 @@
  */
 
 import {
-  CountTokensResponse,
   GenerateContentResponse,
+  CountTokensResponse,
+  EmbedContentResponse,
+} from '@google/genai';
+
+import type {
   GenerateContentParameters,
   CountTokensParameters,
-  EmbedContentResponse,
   EmbedContentParameters,
 } from '@google/genai';
-import { ContentGenerator } from '../core/contentGenerator.js';
+import type { ContentGenerator } from '../core/contentGenerator.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

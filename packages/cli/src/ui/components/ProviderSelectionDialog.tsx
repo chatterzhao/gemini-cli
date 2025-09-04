@@ -8,7 +8,7 @@ import React from 'react';
 import { Box, Text } from 'ink';
 import { Colors } from '../colors.js';
 import { RadioButtonSelect } from './shared/RadioButtonSelect.js';
-import { CustomProviderConfig } from '../../config/settings.js';
+import type { CustomProviderConfig } from '../../config/settings.js';
 
 interface ProviderOption {
   type: 'existing' | 'add_new';

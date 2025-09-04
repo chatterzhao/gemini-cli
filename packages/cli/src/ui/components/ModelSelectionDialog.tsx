@@ -8,7 +8,7 @@ import React from 'react';
 import { Box, Text } from 'ink';
 import { Colors } from '../colors.js';
 import { RadioButtonSelect } from './shared/RadioButtonSelect.js';
-import { CustomProviderConfig, LoadedSettings } from '../../config/settings.js';
+import type { CustomProviderConfig, LoadedSettings } from '../../config/settings.js';
 
 interface ModelOption {
   providerId: string;

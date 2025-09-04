@@ -4,14 +4,17 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
-import { BaseAdapter, UserProviderConfig } from './base-adapter.js';
 import {
-  CountTokensResponse,
   GenerateContentResponse,
+  CountTokensResponse,
+  EmbedContentResponse,
+} from '@google/genai';
+
+import { BaseAdapter } from './base-adapter.js';
+import type { UserProviderConfig } from './base-adapter.js';
+import type {
   GenerateContentParameters,
   CountTokensParameters,
-  EmbedContentResponse,
   EmbedContentParameters,
 } from '@google/genai';
 
@@ -43,7 +46,7 @@ class TestAdapter extends BaseAdapter {
   }
 
   public testGetModelConfig(modelId: string) {
-    return this.getModelConfig(modelId);
+    return (this as any).getModelConfig(modelId);
   }
 }
 

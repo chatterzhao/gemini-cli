@@ -5,23 +5,27 @@
  */
 
 import {
-  CountTokensResponse,
   GenerateContentResponse,
+  CountTokensResponse,
+  EmbedContentResponse,
+  FinishReason,
+} from '@google/genai';
+
+import type {
   GenerateContentParameters,
   CountTokensParameters,
-  EmbedContentResponse,
   EmbedContentParameters,
   Content,
   Part,
   Candidate,
-  FinishReason,
   Tool,
   ToolListUnion,
   CallableTool,
   FunctionCall,
   FunctionResponse,
 } from '@google/genai';
-import { BaseAdapter, UserProviderConfig } from '../../base-adapter.js';
+
+import { BaseAdapter, type UserProviderConfig } from '../../base-adapter.js';
 
 // OpenAI API type definitions for tool calling
 interface OpenAIToolCall {

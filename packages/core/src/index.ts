@@ -45,6 +45,9 @@ export * from './utils/formatters.js';
 export * from './utils/generateContentResponseUtilities.js';
 export * from './utils/filesearch/fileSearch.js';
 export * from './utils/errorParsing.js';
+export * from './utils/workspaceContext.js';
+export * from './utils/ignorePatterns.js';
+export * from './utils/partUtils.js';
 
 // Export services
 export * from './services/fileDiscoveryService.js';
@@ -56,7 +59,8 @@ export * from './services/fileSystemService.js';
 export * from './ide/ide-client.js';
 export * from './ide/ideContext.js';
 export * from './ide/ide-installer.js';
-export { getIdeInfo, DetectedIde, IdeInfo } from './ide/detect-ide.js';
+export { getIdeInfo, DetectedIde } from './ide/detect-ide.js';
+export { type IdeInfo } from './ide/detect-ide.js';
 export * from './ide/constants.js';
 
 // Export Shell Execution Service
@@ -88,11 +92,11 @@ export * from './tools/mcp-tool.js';
 
 // MCP OAuth
 export { MCPOAuthProvider } from './mcp/oauth-provider.js';
-export {
-  MCPOAuthToken,
-  MCPOAuthCredentials,
-  MCPOAuthTokenStorage,
-} from './mcp/oauth-token-storage.js';
+export type {
+  OAuthToken,
+  OAuthCredentials,
+} from './mcp/token-storage/types.js';
+export { MCPOAuthTokenStorage } from './mcp/oauth-token-storage.js';
 export type { MCPOAuthConfig } from './mcp/oauth-provider.js';
 export type {
   OAuthAuthorizationServerMetadata,
@@ -110,5 +114,9 @@ export { decodeTagName } from './core/logger.js';
 export { FileSearchFactory } from './utils/filesearch/fileSearch.js';
 export { escapeShellArg, getShellConfiguration } from './utils/shell-utils.js';
 export { parseAndFormatApiError } from './utils/errorParsing.js';
-export { getResponseText } from './utils/generateContentResponseUtilities.js';
+export { getResponseText } from './utils/partUtils.js';
 export { DEFAULT_GEMINI_FLASH_LITE_MODEL } from './config/models.js';
+// Removed duplicate export of Storage
+
+// Export test utils
+export * from './test-utils/index.js';

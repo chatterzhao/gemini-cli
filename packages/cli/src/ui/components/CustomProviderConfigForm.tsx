@@ -7,7 +7,7 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Text, useInput } from 'ink';
 import { Colors } from '../colors.js';
-import { CustomProviderConfig } from '../../config/settings.js';
+import type { CustomProviderConfig } from '../../config/settings.js';
 
 // 字段类型定义
 type FieldType =

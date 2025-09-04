@@ -6,7 +6,7 @@
 
 import React, { useState } from 'react';
 import { useInput } from 'ink';
-import { LoadedSettings, CustomProviderConfig } from '../../config/settings.js';
+import type { LoadedSettings, CustomProviderConfig } from '../../config/settings.js';
 import { ProviderSelectionDialog } from './ProviderSelectionDialog.js';
 import { CustomProviderConfigForm } from './CustomProviderConfigForm.js';
 

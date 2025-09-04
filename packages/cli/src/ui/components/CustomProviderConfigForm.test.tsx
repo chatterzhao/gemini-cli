@@ -7,7 +7,7 @@
 import { render } from 'ink-testing-library';
 import { vi } from 'vitest';
 import { CustomProviderConfigForm } from './CustomProviderConfigForm.js';
-import { CustomProviderConfig } from '../../config/settings.js';
+import type { CustomProviderConfig } from '../../config/settings.js';
 
 describe('CustomProviderConfigForm', () => {
   const mockOnComplete = vi.fn();
