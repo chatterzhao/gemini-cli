@@ -34,6 +34,7 @@ import {
 import * as Diff from 'diff';
 import { doesToolInvocationMatch } from '../utils/tool-utils.js';
 import levenshtein from 'fast-levenshtein';
+import * as path from 'node:path';
 
 export type ValidatingToolCall = {
   status: 'validating';
@@ -496,13 +497,71 @@ export class CoreToolScheduler {
     args: object,
   ): AnyToolInvocation | Error {
     try {
-      return tool.build(args);
+      // Convert relative paths to absolute paths for file system tools
+      const processedArgs = this.convertRelativePathsToAbsolute(args, tool.name);
+      return tool.build(processedArgs);
     } catch (e) {
       if (e instanceof Error) {
         return e;
       }
       return new Error(String(e));
     }
+  }
+
+  private convertRelativePathsToAbsolute(args: object, toolName: string): object {
+    // Only process file system tools that might have path parameters
+    const fileSystemTools = ['read_file', 'write_file', 'replace', 'ls', 'glob', 'grep', 'ripgrep'];
+    
+    if (!fileSystemTools.includes(toolName)) {
+      return args;
+    }
+
+    const processedArgs = { ...args } as Record<string, unknown>;
+    
+    // Check if this is a file system tool that needs path/file_path -> absolute_path conversion
+    if (['read_file', 'write_file', 'replace'].includes(toolName)) {
+      // Handle 'path' parameter
+      if ('path' in processedArgs) {
+        const pathValue = processedArgs['path'];
+        if (typeof pathValue === 'string' && !path.isAbsolute(pathValue)) {
+          // Handle Windows-style paths that might use backslashes
+          const normalizedPath = pathValue.replace(/\\/g, '/');
+          processedArgs['absolute_path'] = path.resolve(this.config.getTargetDir(), normalizedPath);
+          // Remove the original 'path' parameter since these tools expect 'absolute_path'
+          delete processedArgs['path'];
+        } else if (typeof pathValue === 'string' && path.isAbsolute(pathValue)) {
+          // If path is already absolute, just rename it to absolute_path
+          processedArgs['absolute_path'] = pathValue;
+          delete processedArgs['path'];
+        }
+      }
+      // Handle 'file_path' parameter
+      else if ('file_path' in processedArgs) {
+        const filePathValue = processedArgs['file_path'];
+        if (typeof filePathValue === 'string' && !path.isAbsolute(filePathValue)) {
+          // Handle Windows-style paths that might use backslashes
+          const normalizedPath = filePathValue.replace(/\\/g, '/');
+          processedArgs['absolute_path'] = path.resolve(this.config.getTargetDir(), normalizedPath);
+          // Remove the original 'file_path' parameter since these tools expect 'absolute_path'
+          delete processedArgs['file_path'];
+        } else if (typeof filePathValue === 'string' && path.isAbsolute(filePathValue)) {
+          // If file_path is already absolute, just rename it to absolute_path
+          processedArgs['absolute_path'] = filePathValue;
+          delete processedArgs['file_path'];
+        }
+      }
+    }
+    // Handle other file system tools that might have path parameters
+    else if ('path' in processedArgs) {
+      const pathValue = processedArgs['path'];
+      if (typeof pathValue === 'string' && !path.isAbsolute(pathValue)) {
+        // Handle Windows-style paths that might use backslashes
+        const normalizedPath = pathValue.replace(/\\/g, '/');
+        processedArgs['path'] = path.resolve(this.config.getTargetDir(), normalizedPath);
+      }
+    }
+
+    return processedArgs;
   }
 
   /**
