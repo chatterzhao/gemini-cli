@@ -4,14 +4,16 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import {
   GenerateContentResponse,
-  CountTokensResponse,
-  EmbedContentResponse,
   FinishReason,
 } from '@google/genai';
 
 import type {
+  CountTokensResponse,
+  EmbedContentResponse,
   GenerateContentParameters,
   CountTokensParameters,
   EmbedContentParameters,
@@ -39,7 +41,7 @@ interface OpenAIToolCall {
 
 interface OpenAIMessage {
   role: 'system' | 'user' | 'assistant' | 'tool';
-  content: string | null;
+  content: string | null | any[]; // 支持字符串、null和多模态数组
   tool_calls?: OpenAIToolCall[];
   tool_call_id?: string;
 }
@@ -69,6 +71,25 @@ export class OpenAIAdapter extends BaseAdapter {
 
   constructor(userConfig: UserProviderConfig) {
     super(userConfig);
+  }
+
+  /**
+   * 检查错误是否为工具调用不支持错误
+   */
+  private isToolCallNotSupportedError(error: unknown): boolean {
+    if (!error) return false;
+
+    const errorMessage = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+    
+    // 检查常见的工具调用不支持错误指示符
+    return (
+      errorMessage.includes('tool call is not supported') ||
+      errorMessage.includes('function calling is not supported') ||
+      errorMessage.includes('tools not supported') ||
+      errorMessage.includes('invalid_parameter_error') && errorMessage.includes('tool') ||
+      errorMessage.includes('unsupported_parameter') && errorMessage.includes('tools') ||
+      errorMessage.includes('400') && errorMessage.includes('tool')
+    );
   }
 
   /**
@@ -126,6 +147,31 @@ export class OpenAIAdapter extends BaseAdapter {
       });
 
       if (!response.ok) {
+        const responseText = await response.text();
+        
+        // 检查是否为工具调用不支持错误
+        if (this.isToolCallNotSupportedError(responseText) && apiRequest.tools) {
+          console.log('\n⚠️  无法使用 function call，已自动回退到普通对话模式\n');
+          
+          // 移除工具并重新尝试
+          const fallbackRequest = { ...apiRequest };
+          delete fallbackRequest.tools;
+          
+          const fallbackResponse = await fetch(this.getEndpointUrl('chat'), {
+            method: 'POST',
+            headers: this.getRequestHeaders(),
+            body: JSON.stringify(fallbackRequest),
+            signal: AbortSignal.timeout(this.getConfigValue('timeout', 30000)),
+          });
+          
+          if (!fallbackResponse.ok) {
+            throw new Error(`API error: ${fallbackResponse.status} ${fallbackResponse.statusText}`);
+          }
+          
+          const apiResponse = await fallbackResponse.json();
+          return this.convertToGeminiResponse(apiResponse);
+        }
+        
         throw new Error(`API error: ${response.status} ${response.statusText}`);
       }
 
@@ -186,13 +232,8 @@ export class OpenAIAdapter extends BaseAdapter {
       }
     }
     
-    // 添加response_format参数以启用JSON模式
-    if (!modifiedRequest.config) {
-      modifiedRequest.config = {};
-    }
-    
-    // 设置response_format为json_object以启用DeepSeek的JSON模式
-    modifiedRequest.config.response_format = { type: 'json_object' };
+    // 不设置response_format，因为DeepSeek可能不支持这个参数
+    // 适用于不支持OpenAI JSON模式的模型
     
     return modifiedRequest;
   }
@@ -201,6 +242,8 @@ export class OpenAIAdapter extends BaseAdapter {
     request: GenerateContentParameters,
   ): Promise<AsyncGenerator<GenerateContentResponse>> {
     const startTime = Date.now();
+    
+    // 第一次尝试：使用工具调用
     try {
       const apiRequest = {
         ...(await this.buildApiRequest(request)),
@@ -215,6 +258,37 @@ export class OpenAIAdapter extends BaseAdapter {
       });
 
       if (!response.ok) {
+        const errorText = await response.text();
+        
+        // 检查是否为工具调用不支持错误
+        if (this.isToolCallNotSupportedError(errorText) && apiRequest.tools) {
+          console.log('\n⚠️  无法使用 function call，已自动回退到普通对话模式\n');
+          
+          // 移除工具并重新尝试
+          const fallbackRequest = { ...apiRequest };
+          delete fallbackRequest.tools;
+          
+          const fallbackResponse = await fetch(this.getEndpointUrl('chat'), {
+            method: 'POST',
+            headers: this.getRequestHeaders(),
+            body: JSON.stringify(fallbackRequest),
+            signal: AbortSignal.timeout(this.getConfigValue('timeout', 30000)),
+          });
+          
+          if (!fallbackResponse.ok) {
+            throw new Error(`API error: ${fallbackResponse.status} ${fallbackResponse.statusText}`);
+          }
+          
+          return this.parseStreamResponse(fallbackResponse);
+        }
+        
+        // 其他错误直接抛出
+        console.error('OpenAI API Stream Error Response:', {
+          status: response.status,
+          statusText: response.statusText,
+          headers: Object.fromEntries(response.headers.entries()),
+          body: errorText
+        });
         throw new Error(`API error: ${response.status} ${response.statusText}`);
       }
 
@@ -346,19 +420,19 @@ export class OpenAIAdapter extends BaseAdapter {
         mappedParams.temperature = generationConfig.temperature;
       }
       if (generationConfig.topP !== undefined) {
-        mappedParams.topP = generationConfig.topP;
+        mappedParams.top_p = generationConfig.topP;
       }
       if (generationConfig.maxOutputTokens !== undefined) {
-        mappedParams.maxTokens = generationConfig.maxOutputTokens;
+        mappedParams.max_tokens = generationConfig.maxOutputTokens;
       }
       if (generationConfig.stopSequences && generationConfig.stopSequences.length > 0) {
         mappedParams.stop = generationConfig.stopSequences;
       }
       if (generationConfig.presencePenalty !== undefined) {
-        mappedParams.presencePenalty = generationConfig.presencePenalty;
+        mappedParams.presence_penalty = generationConfig.presencePenalty;
       }
       if (generationConfig.frequencyPenalty !== undefined) {
-        mappedParams.frequencyPenalty = generationConfig.frequencyPenalty;
+        mappedParams.frequency_penalty = generationConfig.frequencyPenalty;
       }
     }
 
@@ -373,8 +447,8 @@ export class OpenAIAdapter extends BaseAdapter {
       ...mappedParams,
     };
 
-    // 添加工具支持
-    if (request.config?.tools) {
+    // 添加工具支持 - 但要检查模型是否支持函数调用
+    if (request.config?.tools && this.getSupportsFunctionCalling(request.model)) {
       apiRequest.tools = await this.convertGeminiToolsToOpenAI(request.config.tools);
     }
 
@@ -430,9 +504,18 @@ export class OpenAIAdapter extends BaseAdapter {
           messages.push({
             role: 'tool',
             tool_call_id: funcResponse.id || '',
-            content: typeof funcResponse.response === 'string'
-              ? funcResponse.response
-              : JSON.stringify(funcResponse.response),
+            content: (() => {
+              try {
+                if (typeof funcResponse.response === 'string') {
+                  return funcResponse.response;
+                }
+                const stringified = JSON.stringify(funcResponse.response);
+                return stringified !== undefined ? stringified : '';
+              } catch (error) {
+                console.warn('Failed to stringify tool response:', error);
+                return '';
+              }
+            })(),
           });
         }
       }
@@ -465,9 +548,10 @@ export class OpenAIAdapter extends BaseAdapter {
           }
           messageContent.push(...imageParts);
           
+          // OpenAI 多模态消息
           messages.push({
             role,
-            content: JSON.stringify(messageContent), // OpenAI 期望字符串格式
+            content: messageContent, // 直接使用对象数组，不要序列化为字符串
           });
         } else {
           const text = textParts.join('\n');
@@ -486,9 +570,19 @@ export class OpenAIAdapter extends BaseAdapter {
    * @param role 角色名称
    * @returns 支持的模态数组
    */
-  override getSupportedModalities(role: string): string[] {
+  override getSupportedModalities(_role: string): string[] {
     // OpenAI 支持的模态
     return ['text', 'image'];
+  }
+
+  /**
+   * 检查模型是否支持函数调用
+   * @param modelId 模型id
+   * @returns 是否支持函数调用
+   */
+  private getSupportsFunctionCalling(modelId: string): boolean {
+    const modelConfig = this.getModelConfig(modelId);
+    return modelConfig?.features?.functionCalling ?? false;
   }
 
   /**
@@ -613,12 +707,21 @@ export class OpenAIAdapter extends BaseAdapter {
           if (line.startsWith('data: ')) {
             const data = line.slice(6);
             if (data === '[DONE]') return;
+            
+            // 跳过空数据行
+            if (!data.trim()) continue;
 
             try {
               const parsed = JSON.parse(data);
-              yield this.convertStreamChunkToGeminiFormat(parsed);
+              const convertedChunk = this.convertStreamChunkToGeminiFormat(parsed);
+              // 只发出非空的响应块
+              if (convertedChunk !== null) {
+                yield convertedChunk;
+              }
             } catch (error) {
-              console.warn('Failed to parse streaming response:', error);
+              console.error('Failed to parse streaming response:', error, 'Raw data:', data);
+              const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+              throw new Error(`Invalid streaming response format: ${errorMessage}`);
             }
           }
         }
@@ -631,14 +734,16 @@ export class OpenAIAdapter extends BaseAdapter {
   /**
    * 转换流式响应块为 Gemini 格式，支持工具调用
    */
-  private convertStreamChunkToGeminiFormat(chunk: any): GenerateContentResponse {
+  private convertStreamChunkToGeminiFormat(chunk: any): GenerateContentResponse | null {
     const choice = chunk.choices?.[0];
     const parts: Part[] = [];
+    let hasValidContent = false;
 
     if (choice) {
       // 处理文本内容
       if (choice.delta?.content) {
         parts.push({ text: choice.delta.content });
+        hasValidContent = true;
       }
 
       // 处理工具调用 - 只在流式传输期间累积，在完成时发出
@@ -664,6 +769,7 @@ export class OpenAIAdapter extends BaseAdapter {
             accumulatedCall.arguments += toolCall.function.arguments;
           }
         }
+        // 工具调用数据累积期间不发出块，等到完成时再发出
       }
 
       // 只在流式传输完成时发出函数调用（存在 finish_reason）
@@ -686,11 +792,19 @@ export class OpenAIAdapter extends BaseAdapter {
                 args,
               },
             });
+            hasValidContent = true;
           }
         }
         // 清除所有累积的工具调用
         this.streamingToolCalls.clear();
+        // 对于完成块，即使没有其他内容也应该发出
+        hasValidContent = true;
       }
+    }
+
+    // 如果没有有效内容，返回 null，表示跳过这个块
+    if (!hasValidContent) {
+      return null;
     }
 
     const response = new GenerateContentResponse();
