@@ -465,7 +465,7 @@ export function CustomProviderConfigForm({
       .filter((ch) => ch.charCodeAt(0) >= 32)
       .join('');
 
-    if (cleanInput.length > 0) {
+    if (cleanInput.length > 0 && !key.ctrl && !key.meta) {
       const newValue = inputValue + cleanInput;
       setInputValue(newValue);
       setFieldValue(currentField, newValue);

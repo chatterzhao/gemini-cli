@@ -944,10 +944,10 @@ export const useGeminiStream = (
         }
 
         for (const toolCall of restorableToolCalls) {
-          const filePath = toolCall.request.args['file_path'] as string;
+          const filePath = toolCall.request.args['absolute_path'] as string;
           if (!filePath) {
             onDebugMessage(
-              `Skipping restorable tool call due to missing file_path: ${toolCall.request.name}`,
+              `Skipping restorable tool call due to missing absolute_path: ${toolCall.request.name}`,
             );
             continue;
           }

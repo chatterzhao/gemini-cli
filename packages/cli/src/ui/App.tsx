@@ -761,7 +761,7 @@ const App = ({ config, settings, startupWarnings = [], version }: AppProps) => {
         settings.setValue(SettingScope.User, 'currentModel', modelId);
         
         // 刷新配置以反映新的模型选择
-        await config.refreshAuth(settings.merged.selectedAuthType as AuthType, {
+        await config.refreshAuth(settings.merged.security?.auth?.selectedType as AuthType, {
           currentProvider: providerId,
           customProviders: settings.merged.customProviders
         });

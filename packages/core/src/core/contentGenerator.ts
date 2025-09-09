@@ -84,6 +84,7 @@ export interface CustomProviderConfig {
     timeout?: number;
     maxRetries?: number;
     customHeaders?: Record<string, string>;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 需要支持动态配置键值
     [key: string]: any;
   };
   
@@ -224,8 +225,8 @@ export async function createContentGenerator(
 
 async function createCustomProviderContentGenerator(
   config: ContentGeneratorConfig,
-  gcConfig: Config,
-  sessionId?: string
+  _gcConfig: Config,
+  _sessionId?: string
 ): Promise<ContentGenerator> {
   // 获取自定义提供商配置
   const providerConfig = config.customProviderConfig;
@@ -244,6 +245,10 @@ async function createCustomProviderContentGenerator(
       baseUrl: providerConfig.baseUrl,
       apiKey: providerConfig.apiKey,
       models: providerConfig.models,
+      // 传递用户的模型覆盖配置
+      modelOverrides: providerConfig.modelOverrides,
+      // 传递用户的提供商覆盖配置
+      providerOverrides: providerConfig.providerOverrides,
     }
   );
 }

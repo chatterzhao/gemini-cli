@@ -76,7 +76,17 @@ function isValidContent(content: Content): boolean {
     if (part === undefined || Object.keys(part).length === 0) {
       return false;
     }
-    if (!part.thought && part.text !== undefined && part.text === '') {
+    // 对于空文本的处理：只在以下情况下拒绝：
+    // 1. 不是 thought part
+    // 2. 显式定义了 text 属性且为空字符串
+    // 3. 没有其他类型的内容（functionCall、functionResponse 等）
+    if (!part.thought && 
+        part.text !== undefined && 
+        part.text === '' && 
+        !part.functionCall && 
+        !part.functionResponse && 
+        !part.inlineData && 
+        !part.fileData) {
       return false;
     }
   }
@@ -400,6 +410,14 @@ export class GeminiChat {
           attempt++
         ) {
           try {
+            // 在每次重试前重置流式状态
+            if (attempt > 0) {
+              // 重置历史状态，移除可能的部分处理的内容
+              if (self.history[self.history.length - 1] === userContent) {
+                self.history.pop();
+              }
+            }
+            
             const stream = await self.makeApiCallAndProcessStream(
               requestContents,
               params,
