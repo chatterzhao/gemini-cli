@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {
+import type {
   GenerateContentResponse,
   CountTokensResponse,
   EmbedContentResponse,
@@ -41,11 +41,11 @@ class TestAdapter extends BaseAdapter {
   }
 
   // 暴露私有方法用于测试
-  public testDeepMerge(target: any, source: any): any {
+  testDeepMerge(target: any, source: any): any {
     return (this as any).deepMerge(target, source);
   }
 
-  public testGetModelConfig(modelId: string) {
+  testGetModelConfig(modelId: string) {
     return (this as any).getModelConfig(modelId);
   }
 }

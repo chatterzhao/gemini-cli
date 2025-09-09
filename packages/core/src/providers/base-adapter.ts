@@ -4,13 +4,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {
+import type {
   GenerateContentResponse,
   CountTokensResponse,
   EmbedContentResponse,
-} from '@google/genai';
-
-import type {
   GenerateContentParameters,
   CountTokensParameters,
   EmbedContentParameters,
@@ -116,6 +113,7 @@ export interface UserProviderConfig {
     timeout?: number;
     maxRetries?: number;
     customHeaders?: Record<string, string>;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 需要支持动态配置键值
     [key: string]: any;
   };
   
@@ -156,7 +154,7 @@ export abstract class BaseAdapter implements ContentGenerator {
           const configData = fs.readFileSync(configPath, 'utf-8');
           return JSON.parse(configData) as AdapterConfig;
         }
-      } catch (error) {
+      } catch (_error) {
         // 继续尝试下一个路径
         continue;
       }
@@ -173,6 +171,12 @@ export abstract class BaseAdapter implements ContentGenerator {
     const defaultConfig = this.adapterConfig.defaultModels[modelId];
     const userOverride = this.userConfig.modelOverrides?.[modelId];
     
+    // 如果没有默认配置但有用户覆盖配置，返回用户覆盖配置
+    if (!defaultConfig && userOverride) {
+      return userOverride;
+    }
+    
+    // 如果没有任何配置，返回null
     if (!defaultConfig) {
       return null;
     }
@@ -187,6 +191,7 @@ export abstract class BaseAdapter implements ContentGenerator {
   protected getConfigValue<T>(key: string, defaultValue: T): T {
     // 优先从providerOverrides获取
     if (this.userConfig.providerOverrides && key in this.userConfig.providerOverrides) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 需要动态访问配置对象属性
       const value = (this.userConfig.providerOverrides as any)[key];
       if (value !== undefined && value !== null) {
         return value as T;
@@ -195,6 +200,7 @@ export abstract class BaseAdapter implements ContentGenerator {
     
     // 其次从userConfig本身获取
     if (key in this.userConfig) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 需要动态访问配置对象属性
       const value = (this.userConfig as any)[key];
       if (value !== undefined && value !== null) {
         return value as T;
@@ -257,7 +263,9 @@ export abstract class BaseAdapter implements ContentGenerator {
   /**
    * 映射参数到API格式
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API参数格式由外部配置决定，无法预先定义类型
   protected mapParameters(params: Record<string, any>): Record<string, any> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 映射结果的类型由适配器配置决定
     const mapped: Record<string, any> = {};
     
     for (const [geminiParam, value] of Object.entries(params)) {
@@ -273,6 +281,7 @@ export abstract class BaseAdapter implements ContentGenerator {
   /**
    * 从响应中提取token使用情况
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API响应格式由外部服务决定，无法预先定义类型
   protected extractTokenUsage(response: any): { promptTokens: number; completionTokens: number; totalTokens: number } | null {
     if (this.adapterConfig.tokenCounting.method !== 'response_usage') {
       return null;
@@ -308,16 +317,17 @@ export abstract class BaseAdapter implements ContentGenerator {
   /**
    * 获取嵌套对象的值
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 需要处理任意结构的动态对象
   private getNestedValue(obj: any, path: string): any {
-    return path.split(/[\.\[\]]/).filter(Boolean).reduce((current, key) => {
-      return current && current[key] !== undefined ? current[key] : undefined;
-    }, obj);
+    return path.split(/[.[\]]/).filter(Boolean).reduce((current, key) => 
+      current && current[key] !== undefined ? current[key] : undefined, obj);
   }
 
   /**
    * 深度合并对象，支持字段级覆盖
    * 用户配置的字段会覆盖默认配置的对应字段
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 深度合并需要处理任意类型的对象
   private deepMerge(target: any, source: any): any {
     if (!source) return target;
     if (!target) return source;
@@ -325,7 +335,7 @@ export abstract class BaseAdapter implements ContentGenerator {
     const result = { ...target };
     
     for (const key in source) {
-      if (source.hasOwnProperty(key)) {
+      if (Object.prototype.hasOwnProperty.call(source, key)) {
         const sourceValue = source[key];
         const targetValue = result[key];
         
@@ -384,6 +394,7 @@ export abstract class BaseAdapter implements ContentGenerator {
     const modelConfig = this.getModelConfig(modelId);
     if (!modelConfig) return false;
     
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 模型配置结构由外部配置决定，features字段类型未知
     return (modelConfig.features as any)[feature] === true;
   }
 
