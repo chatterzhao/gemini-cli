@@ -526,12 +526,12 @@ export class Task {
           request.name === 'replace' &&
           request.args &&
           !request.args['newContent'] &&
-          request.args['file_path'] &&
+          request.args['absolute_path'] &&
           request.args['old_string'] &&
           request.args['new_string']
         ) {
           const newContent = await this.getProposedContent(
-            request.args['file_path'] as string,
+            request.args['absolute_path'] as string,
             request.args['old_string'] as string,
             request.args['new_string'] as string,
           );

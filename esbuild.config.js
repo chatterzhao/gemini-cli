@@ -40,7 +40,7 @@ esbuild
       'process.env.CLI_VERSION': JSON.stringify(pkg.version),
     },
     banner: {
-      js: `import { createRequire } from 'module'; const require = createRequire(import.meta.url); globalThis.__filename = require('url').fileURLToPath(import.meta.url); globalThis.__dirname = require('path').dirname(globalThis.__filename);`,
+      js: `const require = (await import('node:module')).createRequire(import.meta.url); globalThis.__filename = require('node:url').fileURLToPath(import.meta.url); globalThis.__dirname = require('node:path').dirname(globalThis.__filename);`,
     },
     loader: { '.node': 'file' },
   })

@@ -94,7 +94,19 @@
   },
   "dependencies": {
     "@lvce-editor/ripgrep": "^1.6.0",
+    "@opentelemetry/api-logs": "^0.203.0",
+    "@opentelemetry/core": "^2.0.1",
+    "@opentelemetry/otlp-exporter-base": "^0.203.0",
+    "@opentelemetry/resources": "^2.0.1",
+    "@opentelemetry/sdk-logs": "^0.203.0",
+    "@opentelemetry/sdk-metrics": "^2.0.1",
+    "@opentelemetry/sdk-trace-node": "^2.0.1",
+    "@opentelemetry/semantic-conventions": "^1.37.0",
+    "ansi-escapes": "^6.0.0",
+    "chalk": "^5.0.0",
     "lodash-es": "^4.17.21",
+    "mime-types": "^3.0.0",
+    "semver": "^7.0.0",
     "simple-git": "^3.28.0",
     "strip-ansi": "^7.1.0"
   },
@@ -106,5 +118,6 @@
     "@lydell/node-pty-win32-arm64": "1.1.0",
     "@lydell/node-pty-win32-x64": "1.1.0",
     "node-pty": "^1.0.0"
-  }
+  },
+  "__npminstall_done": false
 }

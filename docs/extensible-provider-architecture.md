@@ -28,6 +28,8 @@ package.json中 "private": "true" 阻止了npm pack工作，改为false
   gemini --version
 
   # 一个综合命令：npm uninstall -g @google/gemini-cli && npm install && npm run clean && npm run build && npm run bundle && npm pack && npm install -g ./google-gemini-cli-*.tgz && gemini --version
+
+  # npm uninstall -g @google/gemini-cli && npm install && npm run clean && npm run build && npm run start
 ```
 
 ## 项目目标与需求
