@@ -169,7 +169,7 @@ describe('SmartEditTool', () => {
       const content = 'hello world';
       const result = await calculateReplacement({
         params: {
-          file_path: 'test.txt',
+          absolute_path: 'test.txt',
           instruction: 'test',
           old_string: 'world',
           new_string: 'moon',
@@ -185,7 +185,7 @@ describe('SmartEditTool', () => {
       const content = '  hello\n    world\n';
       const result = await calculateReplacement({
         params: {
-          file_path: 'test.txt',
+          absolute_path: 'test.txt',
           instruction: 'test',
           old_string: 'hello\nworld',
           new_string: 'goodbye\nmoon',
@@ -201,7 +201,7 @@ describe('SmartEditTool', () => {
       const content = 'hello world';
       const result = await calculateReplacement({
         params: {
-          file_path: 'test.txt',
+          absolute_path: 'test.txt',
           instruction: 'test',
           old_string: 'nomatch',
           new_string: 'moon',
@@ -217,7 +217,7 @@ describe('SmartEditTool', () => {
   describe('validateToolParams', () => {
     it('should return null for valid params', () => {
       const params: EditToolParams = {
-        file_path: path.join(rootDir, 'test.txt'),
+        absolute_path: path.join(rootDir, 'test.txt'),
         instruction: 'An instruction',
         old_string: 'old',
         new_string: 'new',
@@ -227,7 +227,7 @@ describe('SmartEditTool', () => {
 
     it('should return error for relative path', () => {
       const params: EditToolParams = {
-        file_path: 'test.txt',
+        absolute_path: 'test.txt',
         instruction: 'An instruction',
         old_string: 'old',
         new_string: 'new',
@@ -251,7 +251,7 @@ describe('SmartEditTool', () => {
       const newContent = 'This is some new text.';
       fs.writeFileSync(filePath, initialContent, 'utf8');
       const params: EditToolParams = {
-        file_path: filePath,
+        absolute_path: filePath,
         instruction: 'Replace old with new',
         old_string: 'old',
         new_string: 'new',
@@ -271,7 +271,7 @@ describe('SmartEditTool', () => {
     it('should return error if old_string is not found in file', async () => {
       fs.writeFileSync(filePath, 'Some content.', 'utf8');
       const params: EditToolParams = {
-        file_path: filePath,
+        absolute_path: filePath,
         instruction: 'Replace non-existent text',
         old_string: 'nonexistent',
         new_string: 'replacement',
@@ -290,7 +290,7 @@ describe('SmartEditTool', () => {
       const finalContent = 'This is some brand new text.';
       fs.writeFileSync(filePath, initialContent, 'utf8');
       const params: EditToolParams = {
-        file_path: filePath,
+        absolute_path: filePath,
         instruction: 'Replace original with brand new',
         old_string: 'original text that is slightly wrong', // This will fail first
         new_string: 'brand new text',
@@ -316,7 +316,7 @@ describe('SmartEditTool', () => {
       const initialContent = 'The price is $100.';
       fs.writeFileSync(filePath, initialContent, 'utf8');
       const params: EditToolParams = {
-        file_path: filePath,
+        absolute_path: filePath,
         instruction: 'Ensure the price is $100',
         old_string: 'price is $50', // Incorrect old string
         new_string: 'price is $100',
@@ -342,7 +342,7 @@ describe('SmartEditTool', () => {
       const newContent = 'line one\r\nline three\r\n';
       fs.writeFileSync(filePath, initialContent, 'utf8');
       const params: EditToolParams = {
-        file_path: filePath,
+        absolute_path: filePath,
         instruction: 'Replace two with three',
         old_string: 'line two',
         new_string: 'line three',
@@ -358,7 +358,7 @@ describe('SmartEditTool', () => {
     it('should create a new file with CRLF line endings if new_string has them', async () => {
       const newContentWithCRLF = 'new line one\r\nnew line two\r\n';
       const params: EditToolParams = {
-        file_path: filePath,
+        absolute_path: filePath,
         instruction: 'Create a new file',
         old_string: '',
         new_string: newContentWithCRLF,
@@ -382,7 +382,7 @@ describe('SmartEditTool', () => {
 
     it('should return FILE_NOT_FOUND error', async () => {
       const params: EditToolParams = {
-        file_path: filePath,
+        absolute_path: filePath,
         instruction: 'test',
         old_string: 'any',
         new_string: 'new',
@@ -395,7 +395,7 @@ describe('SmartEditTool', () => {
     it('should return ATTEMPT_TO_CREATE_EXISTING_FILE error', async () => {
       fs.writeFileSync(filePath, 'existing content', 'utf8');
       const params: EditToolParams = {
-        file_path: filePath,
+        absolute_path: filePath,
         instruction: 'test',
         old_string: '',
         new_string: 'new content',
@@ -410,7 +410,7 @@ describe('SmartEditTool', () => {
     it('should return NO_OCCURRENCE_FOUND error', async () => {
       fs.writeFileSync(filePath, 'content', 'utf8');
       const params: EditToolParams = {
-        file_path: filePath,
+        absolute_path: filePath,
         instruction: 'test',
         old_string: 'not-found',
         new_string: 'new',
@@ -423,7 +423,7 @@ describe('SmartEditTool', () => {
     it('should return EXPECTED_OCCURRENCE_MISMATCH error', async () => {
       fs.writeFileSync(filePath, 'one one two', 'utf8');
       const params: EditToolParams = {
-        file_path: filePath,
+        absolute_path: filePath,
         instruction: 'test',
         old_string: 'one',
         new_string: 'new',
@@ -459,7 +459,7 @@ describe('SmartEditTool', () => {
       const modifiedContent = 'some modified content here';
       fs.writeFileSync(filePath, initialContent);
       const params: EditToolParams = {
-        file_path: filePath,
+        absolute_path: filePath,
         instruction: 'test',
         old_string: 'old',
         new_string: 'new',

@@ -62,7 +62,7 @@ export interface EditToolParams {
   /**
    * The absolute path to the file to modify
    */
-  file_path: string;
+  absolute_path: string;
 
   /**
    * The text to replace
@@ -106,7 +106,7 @@ class EditToolInvocation implements ToolInvocation<EditToolParams, ToolResult> {
   ) {}
 
   toolLocations(): ToolLocation[] {
-    return [{ path: this.params.file_path }];
+    return [{ path: this.params.absolute_path }];
   }
 
   /**
@@ -133,7 +133,7 @@ class EditToolInvocation implements ToolInvocation<EditToolParams, ToolResult> {
     try {
       currentContent = await this.config
         .getFileSystemService()
-        .readTextFile(params.file_path);
+        .readTextFile(params.absolute_path);
       // Normalize line endings to LF for consistent processing.
       currentContent = currentContent.replace(/\r\n/g, '\n');
       fileExists = true;
@@ -152,13 +152,13 @@ class EditToolInvocation implements ToolInvocation<EditToolParams, ToolResult> {
       // Trying to edit a nonexistent file (and old_string is not empty)
       error = {
         display: `File not found. Cannot apply edit. Use an empty old_string to create a new file.`,
-        raw: `File not found: ${params.file_path}`,
+        raw: `File not found: ${params.absolute_path}`,
         type: ToolErrorType.FILE_NOT_FOUND,
       };
     } else if (currentContent !== null) {
       // Editing an existing file
       const correctedEdit = await ensureCorrectEdit(
-        params.file_path,
+        params.absolute_path,
         currentContent,
         params,
         this.config.getGeminiClient(),
@@ -172,13 +172,13 @@ class EditToolInvocation implements ToolInvocation<EditToolParams, ToolResult> {
         // Error: Trying to create a file that already exists
         error = {
           display: `Failed to edit. Attempted to create a file that already exists.`,
-          raw: `File already exists, cannot create: ${params.file_path}`,
+          raw: `File already exists, cannot create: ${params.absolute_path}`,
           type: ToolErrorType.ATTEMPT_TO_CREATE_EXISTING_FILE,
         };
       } else if (occurrences === 0) {
         error = {
           display: `Failed to edit, could not find the string to replace.`,
-          raw: `Failed to edit, 0 occurrences found for old_string in ${params.file_path}. No edits made. The exact text in old_string was not found. Ensure you're not escaping content incorrectly and check whitespace, indentation, and context. Use ${ReadFileTool.Name} tool to verify.`,
+          raw: `Failed to edit, 0 occurrences found for old_string in ${params.absolute_path}. No edits made. The exact text in old_string was not found. Ensure you're not escaping content incorrectly and check whitespace, indentation, and context. Use ${ReadFileTool.Name} tool to verify.`,
           type: ToolErrorType.EDIT_NO_OCCURRENCE_FOUND,
         };
       } else if (occurrences !== expectedReplacements) {
@@ -187,13 +187,13 @@ class EditToolInvocation implements ToolInvocation<EditToolParams, ToolResult> {
 
         error = {
           display: `Failed to edit, expected ${expectedReplacements} ${occurrenceTerm} but found ${occurrences}.`,
-          raw: `Failed to edit, Expected ${expectedReplacements} ${occurrenceTerm} but found ${occurrences} for old_string in file: ${params.file_path}`,
+          raw: `Failed to edit, Expected ${expectedReplacements} ${occurrenceTerm} but found ${occurrences} for old_string in file: ${params.absolute_path}`,
           type: ToolErrorType.EDIT_EXPECTED_OCCURRENCE_MISMATCH,
         };
       } else if (finalOldString === finalNewString) {
         error = {
           display: `No changes to apply. The old_string and new_string are identical.`,
-          raw: `No changes to apply. The old_string and new_string are identical in file: ${params.file_path}`,
+          raw: `No changes to apply. The old_string and new_string are identical in file: ${params.absolute_path}`,
           type: ToolErrorType.EDIT_NO_CHANGE,
         };
       }
@@ -201,7 +201,7 @@ class EditToolInvocation implements ToolInvocation<EditToolParams, ToolResult> {
       // Should not happen if fileExists and no exception was thrown, but defensively:
       error = {
         display: `Failed to read content of file.`,
-        raw: `Failed to read content of existing file: ${params.file_path}`,
+        raw: `Failed to read content of existing file: ${params.absolute_path}`,
         type: ToolErrorType.READ_CONTENT_FAILURE,
       };
     }
@@ -219,7 +219,7 @@ class EditToolInvocation implements ToolInvocation<EditToolParams, ToolResult> {
       error = {
         display:
           'No changes to apply. The new content is identical to the current content.',
-        raw: `No changes to apply. The new content is identical to the current content in file: ${params.file_path}`,
+        raw: `No changes to apply. The new content is identical to the current content in file: ${params.absolute_path}`,
         type: ToolErrorType.EDIT_NO_CHANGE,
       };
     }
@@ -258,7 +258,7 @@ class EditToolInvocation implements ToolInvocation<EditToolParams, ToolResult> {
       return false;
     }
 
-    const fileName = path.basename(this.params.file_path);
+    const fileName = path.basename(this.params.absolute_path);
     const fileDiff = Diff.createPatch(
       fileName,
       editData.currentContent ?? '',
@@ -271,14 +271,14 @@ class EditToolInvocation implements ToolInvocation<EditToolParams, ToolResult> {
     const ideConfirmation =
       this.config.getIdeMode() &&
       ideClient?.getConnectionStatus().status === IDEConnectionStatus.Connected
-        ? ideClient.openDiff(this.params.file_path, editData.newContent)
+        ? ideClient.openDiff(this.params.absolute_path, editData.newContent)
         : undefined;
 
     const confirmationDetails: ToolEditConfirmationDetails = {
       type: 'edit',
-      title: `Confirm Edit: ${shortenPath(makeRelative(this.params.file_path, this.config.getTargetDir()))}`,
+      title: `Confirm Edit: ${shortenPath(makeRelative(this.params.absolute_path, this.config.getTargetDir()))}`,
       fileName,
-      filePath: this.params.file_path,
+      filePath: this.params.absolute_path,
       fileDiff,
       originalContent: editData.currentContent,
       newContent: editData.newContent,
@@ -304,7 +304,7 @@ class EditToolInvocation implements ToolInvocation<EditToolParams, ToolResult> {
 
   getDescription(): string {
     const relativePath = makeRelative(
-      this.params.file_path,
+      this.params.absolute_path,
       this.config.getTargetDir(),
     );
     if (this.params.old_string === '') {
@@ -357,13 +357,13 @@ class EditToolInvocation implements ToolInvocation<EditToolParams, ToolResult> {
     }
 
     try {
-      this.ensureParentDirectoriesExist(this.params.file_path);
+      this.ensureParentDirectoriesExist(this.params.absolute_path);
       await this.config
         .getFileSystemService()
-        .writeTextFile(this.params.file_path, editData.newContent);
+        .writeTextFile(this.params.absolute_path, editData.newContent);
 
       let displayResult: ToolResultDisplay;
-      const fileName = path.basename(this.params.file_path);
+      const fileName = path.basename(this.params.absolute_path);
       const originallyProposedContent =
         this.params.ai_proposed_content || editData.newContent;
       const diffStat = getDiffStat(
@@ -374,7 +374,7 @@ class EditToolInvocation implements ToolInvocation<EditToolParams, ToolResult> {
       );
 
       if (editData.isNewFile) {
-        displayResult = `Created ${shortenPath(makeRelative(this.params.file_path, this.config.getTargetDir()))}`;
+        displayResult = `Created ${shortenPath(makeRelative(this.params.absolute_path, this.config.getTargetDir()))}`;
       } else {
         // Generate diff for display, even though core logic doesn't technically need it
         // The CLI wrapper will use this part of the ToolResult
@@ -396,11 +396,11 @@ class EditToolInvocation implements ToolInvocation<EditToolParams, ToolResult> {
       }
 
       // Log file operation for telemetry (without diff_stat to avoid double-counting)
-      const mimetype = getSpecificMimeType(this.params.file_path);
+      const mimetype = getSpecificMimeType(this.params.absolute_path);
       const programmingLanguage = getLanguageFromFilePath(
-        this.params.file_path,
+        this.params.absolute_path,
       );
-      const extension = path.extname(this.params.file_path);
+      const extension = path.extname(this.params.absolute_path);
       const operation = editData.isNewFile
         ? FileOperation.CREATE
         : FileOperation.UPDATE;
@@ -419,8 +419,8 @@ class EditToolInvocation implements ToolInvocation<EditToolParams, ToolResult> {
 
       const llmSuccessMessageParts = [
         editData.isNewFile
-          ? `Created new file: ${this.params.file_path} with provided content.`
-          : `Successfully modified file: ${this.params.file_path} (${editData.occurrences} replacements).`,
+          ? `Created new file: ${this.params.absolute_path} with provided content.`
+          : `Successfully modified file: ${this.params.absolute_path} (${editData.occurrences} replacements).`,
       ];
       if (this.params.modified_by_user) {
         llmSuccessMessageParts.push(
@@ -473,7 +473,7 @@ export class EditTool
       The user has the ability to modify the \`new_string\` content. If modified, this will be stated in the response.
 
 Expectation for required parameters:
-1. \`file_path\` MUST be an absolute path; otherwise an error will be thrown.
+1. \`absolute_path\` MUST be an absolute path; otherwise an error will be thrown.
 2. \`old_string\` MUST be the exact literal text to replace (including all whitespace, indentation, newlines, and surrounding code etc.).
 3. \`new_string\` MUST be the exact literal text to replace \`old_string\` with (also including all whitespace, indentation, newlines, and surrounding code etc.). Ensure the resulting code is correct and idiomatic.
 4. NEVER escape \`old_string\` or \`new_string\`, that would break the exact literal text requirement.
@@ -482,7 +482,7 @@ Expectation for required parameters:
       Kind.Edit,
       {
         properties: {
-          file_path: {
+          absolute_path: {
             description:
               "The absolute path to the file to modify. Must start with '/'.",
             type: 'string',
@@ -504,7 +504,7 @@ Expectation for required parameters:
             minimum: 1,
           },
         },
-        required: ['file_path', 'old_string', 'new_string'],
+        required: ['absolute_path', 'old_string', 'new_string'],
         type: 'object',
       },
     );
@@ -518,16 +518,16 @@ Expectation for required parameters:
   protected override validateToolParamValues(
     params: EditToolParams,
   ): string | null {
-    if (!params.file_path) {
-      return "The 'file_path' parameter must be non-empty.";
+    if (!params.absolute_path) {
+      return "The 'absolute_path' parameter must be non-empty.";
     }
 
-    if (!path.isAbsolute(params.file_path)) {
-      return `File path must be absolute: ${params.file_path}`;
+    if (!path.isAbsolute(params.absolute_path)) {
+      return `File path must be absolute: ${params.absolute_path}`;
     }
 
     const workspaceContext = this.config.getWorkspaceContext();
-    if (!workspaceContext.isPathWithinWorkspace(params.file_path)) {
+    if (!workspaceContext.isPathWithinWorkspace(params.absolute_path)) {
       const directories = workspaceContext.getDirectories();
       return `File path must be within one of the workspace directories: ${directories.join(', ')}`;
     }
@@ -543,12 +543,12 @@ Expectation for required parameters:
 
   getModifyContext(_: AbortSignal): ModifyContext<EditToolParams> {
     return {
-      getFilePath: (params: EditToolParams) => params.file_path,
+      getFilePath: (params: EditToolParams) => params.absolute_path,
       getCurrentContent: async (params: EditToolParams): Promise<string> => {
         try {
           return this.config
             .getFileSystemService()
-            .readTextFile(params.file_path);
+            .readTextFile(params.absolute_path);
         } catch (err) {
           if (!isNodeError(err) || err.code !== 'ENOENT') throw err;
           return '';
@@ -558,7 +558,7 @@ Expectation for required parameters:
         try {
           const currentContent = await this.config
             .getFileSystemService()
-            .readTextFile(params.file_path);
+            .readTextFile(params.absolute_path);
           return applyReplacement(
             currentContent,
             params.old_string,

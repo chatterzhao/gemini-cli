@@ -184,7 +184,7 @@ describe('WriteFileTool', () => {
   describe('build', () => {
     it('should return an invocation for a valid absolute path within root', () => {
       const params = {
-        file_path: path.join(rootDir, 'test.txt'),
+        absolute_path: path.join(rootDir, 'test.txt'),
         content: 'hello',
       };
       const invocation = tool.build(params);
@@ -193,14 +193,14 @@ describe('WriteFileTool', () => {
     });
 
     it('should throw an error for a relative path', () => {
-      const params = { file_path: 'test.txt', content: 'hello' };
+      const params = { absolute_path: 'test.txt', content: 'hello' };
       expect(() => tool.build(params)).toThrow(/File path must be absolute/);
     });
 
     it('should throw an error for a path outside root', () => {
       const outsidePath = path.resolve(tempDir, 'outside-root.txt');
       const params = {
-        file_path: outsidePath,
+        absolute_path: outsidePath,
         content: 'hello',
       };
       expect(() => tool.build(params)).toThrow(
@@ -212,7 +212,7 @@ describe('WriteFileTool', () => {
       const dirAsFilePath = path.join(rootDir, 'a_directory');
       fs.mkdirSync(dirAsFilePath);
       const params = {
-        file_path: dirAsFilePath,
+        absolute_path: dirAsFilePath,
         content: 'hello',
       };
       expect(() => tool.build(params)).toThrow(
@@ -224,20 +224,20 @@ describe('WriteFileTool', () => {
       const dirAsFilePath = path.join(rootDir, 'a_directory');
       fs.mkdirSync(dirAsFilePath);
       const params = {
-        file_path: dirAsFilePath,
+        absolute_path: dirAsFilePath,
         content: null,
       } as unknown as WriteFileToolParams; // Intentionally non-conforming
       expect(() => tool.build(params)).toThrow('params/content must be string');
     });
 
-    it('should throw error if the file_path is empty', () => {
+    it('should throw error if the absolute_path is empty', () => {
       const dirAsFilePath = path.join(rootDir, 'a_directory');
       fs.mkdirSync(dirAsFilePath);
       const params = {
-        file_path: '',
+        absolute_path: '',
         content: '',
       };
-      expect(() => tool.build(params)).toThrow(`Missing or empty "file_path"`);
+      expect(() => tool.build(params)).toThrow(`Missing or empty "absolute_path"`);
     });
   });
 
@@ -280,7 +280,7 @@ describe('WriteFileTool', () => {
       // Ensure this mock is active and returns the correct structure
       mockEnsureCorrectEdit.mockResolvedValue({
         params: {
-          file_path: filePath,
+          absolute_path: filePath,
           old_string: originalContent,
           new_string: correctedProposedContent,
         },
@@ -300,7 +300,7 @@ describe('WriteFileTool', () => {
         {
           old_string: originalContent,
           new_string: proposedContent,
-          file_path: filePath,
+          absolute_path: filePath,
         },
         mockGeminiClientInstance,
         abortSignal,
@@ -350,7 +350,7 @@ describe('WriteFileTool', () => {
 
     it('should return false if _getCorrectedFileContent returns an error', async () => {
       const filePath = path.join(rootDir, 'confirm_error_file.txt');
-      const params = { file_path: filePath, content: 'test content' };
+      const params = { absolute_path: filePath, content: 'test content' };
       fs.writeFileSync(filePath, 'original', { mode: 0o000 });
 
       const readError = new Error('Simulated read error for confirmation');
@@ -371,7 +371,7 @@ describe('WriteFileTool', () => {
       const correctedContent = 'Corrected new content for confirmation.';
       mockEnsureCorrectFileContent.mockResolvedValue(correctedContent); // Ensure this mock is active
 
-      const params = { file_path: filePath, content: proposedContent };
+      const params = { absolute_path: filePath, content: proposedContent };
       const invocation = tool.build(params);
       const confirmation = (await invocation.shouldConfirmExecute(
         abortSignal,
@@ -407,14 +407,14 @@ describe('WriteFileTool', () => {
 
       mockEnsureCorrectEdit.mockResolvedValue({
         params: {
-          file_path: filePath,
+          absolute_path: filePath,
           old_string: originalContent,
           new_string: correctedProposedContent,
         },
         occurrences: 1,
       });
 
-      const params = { file_path: filePath, content: proposedContent };
+      const params = { absolute_path: filePath, content: proposedContent };
       const invocation = tool.build(params);
       const confirmation = (await invocation.shouldConfirmExecute(
         abortSignal,
@@ -426,7 +426,7 @@ describe('WriteFileTool', () => {
         {
           old_string: originalContent,
           new_string: proposedContent,
-          file_path: filePath,
+          absolute_path: filePath,
         },
         mockGeminiClientInstance,
         abortSignal,
@@ -449,7 +449,7 @@ describe('WriteFileTool', () => {
 
     it('should return error if _getCorrectedFileContent returns an error during execute', async () => {
       const filePath = path.join(rootDir, 'execute_error_file.txt');
-      const params = { file_path: filePath, content: 'test content' };
+      const params = { absolute_path: filePath, content: 'test content' };
       fs.writeFileSync(filePath, 'original', { mode: 0o000 });
 
       vi.spyOn(fsService, 'readTextFile').mockImplementationOnce(() => {
@@ -478,7 +478,7 @@ describe('WriteFileTool', () => {
       const correctedContent = 'Corrected new content for execute.';
       mockEnsureCorrectFileContent.mockResolvedValue(correctedContent);
 
-      const params = { file_path: filePath, content: proposedContent };
+      const params = { absolute_path: filePath, content: proposedContent };
       const invocation = tool.build(params);
 
       const confirmDetails = await invocation.shouldConfirmExecute(abortSignal);
@@ -528,14 +528,14 @@ describe('WriteFileTool', () => {
 
       mockEnsureCorrectEdit.mockResolvedValue({
         params: {
-          file_path: filePath,
+          absolute_path: filePath,
           old_string: initialContent,
           new_string: correctedProposedContent,
         },
         occurrences: 1,
       });
 
-      const params = { file_path: filePath, content: proposedContent };
+      const params = { absolute_path: filePath, content: proposedContent };
       const invocation = tool.build(params);
 
       const confirmDetails = await invocation.shouldConfirmExecute(abortSignal);
@@ -555,7 +555,7 @@ describe('WriteFileTool', () => {
         {
           old_string: initialContent,
           new_string: proposedContent,
-          file_path: filePath,
+          absolute_path: filePath,
         },
         mockGeminiClientInstance,
         abortSignal,
@@ -579,7 +579,7 @@ describe('WriteFileTool', () => {
       const content = 'Content in new directory';
       mockEnsureCorrectFileContent.mockResolvedValue(content); // Ensure this mock is active
 
-      const params = { file_path: filePath, content };
+      const params = { absolute_path: filePath, content };
       const invocation = tool.build(params);
       // Simulate confirmation if your logic requires it before execute, or remove if not needed for this path
       const confirmDetails = await invocation.shouldConfirmExecute(abortSignal);
@@ -605,7 +605,7 @@ describe('WriteFileTool', () => {
       mockEnsureCorrectFileContent.mockResolvedValue(content);
 
       const params = {
-        file_path: filePath,
+        absolute_path: filePath,
         content,
         modified_by_user: true,
       };
@@ -621,7 +621,7 @@ describe('WriteFileTool', () => {
       mockEnsureCorrectFileContent.mockResolvedValue(content);
 
       const params = {
-        file_path: filePath,
+        absolute_path: filePath,
         content,
         modified_by_user: false,
       };
@@ -637,7 +637,7 @@ describe('WriteFileTool', () => {
       mockEnsureCorrectFileContent.mockResolvedValue(content);
 
       const params = {
-        file_path: filePath,
+        absolute_path: filePath,
         content,
       };
       const invocation = tool.build(params);
@@ -650,7 +650,7 @@ describe('WriteFileTool', () => {
   describe('workspace boundary validation', () => {
     it('should validate paths are within workspace root', () => {
       const params = {
-        file_path: path.join(rootDir, 'file.txt'),
+        absolute_path: path.join(rootDir, 'file.txt'),
         content: 'test content',
       };
       expect(() => tool.build(params)).not.toThrow();
@@ -658,7 +658,7 @@ describe('WriteFileTool', () => {
 
     it('should reject paths outside workspace root', () => {
       const params = {
-        file_path: '/etc/passwd',
+        absolute_path: '/etc/passwd',
         content: 'malicious',
       };
       expect(() => tool.build(params)).toThrow(
@@ -681,7 +681,7 @@ describe('WriteFileTool', () => {
         return Promise.reject(error);
       });
 
-      const params = { file_path: filePath, content };
+      const params = { absolute_path: filePath, content };
       const invocation = tool.build(params);
       const result = await invocation.execute(abortSignal);
 
@@ -707,7 +707,7 @@ describe('WriteFileTool', () => {
         return Promise.reject(error);
       });
 
-      const params = { file_path: filePath, content };
+      const params = { absolute_path: filePath, content };
       const invocation = tool.build(params);
       const result = await invocation.execute(abortSignal);
 
@@ -740,7 +740,7 @@ describe('WriteFileTool', () => {
         return Promise.reject(error);
       });
 
-      const params = { file_path: dirPath, content };
+      const params = { absolute_path: dirPath, content };
       const invocation = tool.build(params);
       const result = await invocation.execute(abortSignal);
 
@@ -767,7 +767,7 @@ describe('WriteFileTool', () => {
         Promise.reject(new Error('Generic write error')),
       );
 
-      const params = { file_path: filePath, content };
+      const params = { absolute_path: filePath, content };
       const invocation = tool.build(params);
       const result = await invocation.execute(abortSignal);
 

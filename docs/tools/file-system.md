@@ -51,7 +51,7 @@ The Gemini CLI provides a comprehensive suite of tools for interacting with the 
 - **Display name:** WriteFile
 - **File:** `write-file.ts`
 - **Parameters:**
-  - `file_path` (string, required): The absolute path to the file to write to.
+  - `absolute_path` (string, required): The absolute path to the file to write to.
   - `content` (string, required): The content to write into the file.
 - **Behavior:**
   - Writes the provided `content` to the `file_path`.
@@ -123,16 +123,16 @@ The Gemini CLI provides a comprehensive suite of tools for interacting with the 
   - `expected_replacements` (number, optional): The number of occurrences to replace. Defaults to `1`.
 
 - **Behavior:**
-  - If `old_string` is empty and `file_path` does not exist, creates a new file with `new_string` as content.
-  - If `old_string` is provided, it reads the `file_path` and attempts to find exactly one occurrence of `old_string`.
+  - If `old_string` is empty and `absolute_path` does not exist, creates a new file with `new_string` as content.
+  - If `old_string` is provided, it reads the `absolute_path` and attempts to find exactly one occurrence of `old_string`.
   - If one occurrence is found, it replaces it with `new_string`.
   - **Enhanced Reliability (Multi-Stage Edit Correction):** To significantly improve the success rate of edits, especially when the model-provided `old_string` might not be perfectly precise, the tool incorporates a multi-stage edit correction mechanism.
     - If the initial `old_string` isn't found or matches multiple locations, the tool can leverage the Gemini model to iteratively refine `old_string` (and potentially `new_string`).
     - This self-correction process attempts to identify the unique segment the model intended to modify, making the `replace` operation more robust even with slightly imperfect initial context.
 - **Failure conditions:** Despite the correction mechanism, the tool will fail if:
-  - `file_path` is not absolute or is outside the root directory.
-  - `old_string` is not empty, but the `file_path` does not exist.
-  - `old_string` is empty, but the `file_path` already exists.
+  - `absolute_path` is not absolute or is outside the root directory.
+  - `old_string` is not empty, but the `absolute_path` does not exist.
+  - `old_string` is empty, but the `absolute_path` already exists.
   - `old_string` is not found in the file after attempts to correct it.
   - `old_string` is found multiple times, and the self-correction mechanism cannot resolve it to a single, unambiguous match.
 - **Output (`llmContent`):**

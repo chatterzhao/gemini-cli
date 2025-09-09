@@ -49,7 +49,7 @@ export interface WriteFileToolParams {
   /**
    * The absolute path to the file to write to
    */
-  file_path: string;
+  absolute_path: string;
 
   /**
    * The content to write to the file
@@ -118,7 +118,7 @@ export async function getCorrectedFileContent(
       {
         old_string: originalContent, // Treat entire current content as old_string
         new_string: proposedContent,
-        file_path: filePath,
+        absolute_path: filePath,
       },
       config.getGeminiClient(),
       abortSignal,
@@ -147,12 +147,12 @@ class WriteFileToolInvocation extends BaseToolInvocation<
   }
 
   override toolLocations(): ToolLocation[] {
-    return [{ path: this.params.file_path }];
+    return [{ path: this.params.absolute_path }];
   }
 
   override getDescription(): string {
     const relativePath = makeRelative(
-      this.params.file_path,
+      this.params.absolute_path,
       this.config.getTargetDir(),
     );
     return `Writing to ${shortenPath(relativePath)}`;
@@ -167,7 +167,7 @@ class WriteFileToolInvocation extends BaseToolInvocation<
 
     const correctedContentResult = await getCorrectedFileContent(
       this.config,
-      this.params.file_path,
+      this.params.absolute_path,
       this.params.content,
       abortSignal,
     );
@@ -179,10 +179,10 @@ class WriteFileToolInvocation extends BaseToolInvocation<
 
     const { originalContent, correctedContent } = correctedContentResult;
     const relativePath = makeRelative(
-      this.params.file_path,
+      this.params.absolute_path,
       this.config.getTargetDir(),
     );
-    const fileName = path.basename(this.params.file_path);
+    const fileName = path.basename(this.params.absolute_path);
 
     const fileDiff = Diff.createPatch(
       fileName,
@@ -197,14 +197,14 @@ class WriteFileToolInvocation extends BaseToolInvocation<
     const ideConfirmation =
       this.config.getIdeMode() &&
       ideClient.getConnectionStatus().status === IDEConnectionStatus.Connected
-        ? ideClient.openDiff(this.params.file_path, correctedContent)
+        ? ideClient.openDiff(this.params.absolute_path, correctedContent)
         : undefined;
 
     const confirmationDetails: ToolEditConfirmationDetails = {
       type: 'edit',
       title: `Confirm Write: ${shortenPath(relativePath)}`,
       fileName,
-      filePath: this.params.file_path,
+      filePath: this.params.absolute_path,
       fileDiff,
       originalContent,
       newContent: correctedContent,
@@ -226,11 +226,11 @@ class WriteFileToolInvocation extends BaseToolInvocation<
   }
 
   async execute(abortSignal: AbortSignal): Promise<ToolResult> {
-    const { file_path, content, ai_proposed_content, modified_by_user } =
+    const { absolute_path, content, ai_proposed_content, modified_by_user } =
       this.params;
     const correctedContentResult = await getCorrectedFileContent(
       this.config,
-      file_path,
+      absolute_path,
       content,
       abortSignal,
     );
@@ -238,7 +238,7 @@ class WriteFileToolInvocation extends BaseToolInvocation<
     if (correctedContentResult.error) {
       const errDetails = correctedContentResult.error;
       const errorMsg = errDetails.code
-        ? `Error checking existing file '${file_path}': ${errDetails.message} (${errDetails.code})`
+        ? `Error checking existing file '${absolute_path}': ${errDetails.message} (${errDetails.code})`
         : `Error checking existing file: ${errDetails.message}`;
       return {
         llmContent: errorMsg,
@@ -263,17 +263,17 @@ class WriteFileToolInvocation extends BaseToolInvocation<
         !correctedContentResult.fileExists);
 
     try {
-      const dirName = path.dirname(file_path);
+      const dirName = path.dirname(absolute_path);
       if (!fs.existsSync(dirName)) {
         fs.mkdirSync(dirName, { recursive: true });
       }
 
       await this.config
         .getFileSystemService()
-        .writeTextFile(file_path, fileContent);
+        .writeTextFile(absolute_path, fileContent);
 
       // Generate diff for display result
-      const fileName = path.basename(file_path);
+      const fileName = path.basename(absolute_path);
       // If there was a readError, originalContent in correctedContentResult is '',
       // but for the diff, we want to show the original content as it was before the write if possible.
       // However, if it was unreadable, currentContentForDiff will be empty.
@@ -300,8 +300,8 @@ class WriteFileToolInvocation extends BaseToolInvocation<
 
       const llmSuccessMessageParts = [
         isNewFile
-          ? `Successfully created and wrote to new file: ${file_path}.`
-          : `Successfully overwrote file: ${file_path}.`,
+          ? `Successfully created and wrote to new file: ${absolute_path}.`
+          : `Successfully overwrote file: ${absolute_path}.`,
       ];
       if (modified_by_user) {
         llmSuccessMessageParts.push(
@@ -310,9 +310,9 @@ class WriteFileToolInvocation extends BaseToolInvocation<
       }
 
       // Log file operation for telemetry (without diff_stat to avoid double-counting)
-      const mimetype = getSpecificMimeType(file_path);
-      const programmingLanguage = getLanguageFromFilePath(file_path);
-      const extension = path.extname(file_path);
+      const mimetype = getSpecificMimeType(absolute_path);
+      const programmingLanguage = getLanguageFromFilePath(absolute_path);
+      const extension = path.extname(absolute_path);
       const operation = isNewFile ? FileOperation.CREATE : FileOperation.UPDATE;
 
       logFileOperation(
@@ -346,17 +346,17 @@ class WriteFileToolInvocation extends BaseToolInvocation<
 
       if (isNodeError(error)) {
         // Handle specific Node.js errors with their error codes
-        errorMsg = `Error writing to file '${file_path}': ${error.message} (${error.code})`;
+        errorMsg = `Error writing to file '${absolute_path}': ${error.message} (${error.code})`;
 
         // Log specific error types for better debugging
         if (error.code === 'EACCES') {
-          errorMsg = `Permission denied writing to file: ${file_path} (${error.code})`;
+          errorMsg = `Permission denied writing to file: ${absolute_path} (${error.code})`;
           errorType = ToolErrorType.PERMISSION_DENIED;
         } else if (error.code === 'ENOSPC') {
-          errorMsg = `No space left on device: ${file_path} (${error.code})`;
+          errorMsg = `No space left on device: ${absolute_path} (${error.code})`;
           errorType = ToolErrorType.NO_SPACE_LEFT;
         } else if (error.code === 'EISDIR') {
-          errorMsg = `Target is a directory, not a file: ${file_path} (${error.code})`;
+          errorMsg = `Target is a directory, not a file: ${absolute_path} (${error.code})`;
           errorType = ToolErrorType.TARGET_IS_DIRECTORY;
         }
 
@@ -401,7 +401,7 @@ export class WriteFileTool
       Kind.Edit,
       {
         properties: {
-          file_path: {
+          absolute_path: {
             description:
               "The absolute path to the file to write to (e.g., '/home/user/project/file.txt'). Relative paths are not supported.",
             type: 'string',
@@ -411,7 +411,7 @@ export class WriteFileTool
             type: 'string',
           },
         },
-        required: ['file_path', 'content'],
+        required: ['absolute_path', 'content'],
         type: 'object',
       },
     );
@@ -420,10 +420,10 @@ export class WriteFileTool
   protected override validateToolParamValues(
     params: WriteFileToolParams,
   ): string | null {
-    const filePath = params.file_path;
+    const filePath = params.absolute_path;
 
     if (!filePath) {
-      return `Missing or empty "file_path"`;
+      return `Missing or empty "absolute_path"`;
     }
 
     if (!path.isAbsolute(filePath)) {
@@ -464,11 +464,11 @@ export class WriteFileTool
     abortSignal: AbortSignal,
   ): ModifyContext<WriteFileToolParams> {
     return {
-      getFilePath: (params: WriteFileToolParams) => params.file_path,
+      getFilePath: (params: WriteFileToolParams) => params.absolute_path,
       getCurrentContent: async (params: WriteFileToolParams) => {
         const correctedContentResult = await getCorrectedFileContent(
           this.config,
-          params.file_path,
+          params.absolute_path,
           params.content,
           abortSignal,
         );
@@ -477,7 +477,7 @@ export class WriteFileTool
       getProposedContent: async (params: WriteFileToolParams) => {
         const correctedContentResult = await getCorrectedFileContent(
           this.config,
-          params.file_path,
+          params.absolute_path,
           params.content,
           abortSignal,
         );
