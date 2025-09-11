@@ -7,6 +7,8 @@
 // Export config
 export * from './config/config.js';
 export { Storage } from './config/storage.js';
+export * from './output/types.js';
+export * from './output/json-formatter.js';
 
 // Export Core Logic
 export * from './core/client.js';

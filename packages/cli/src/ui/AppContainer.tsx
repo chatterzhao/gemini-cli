@@ -219,7 +219,7 @@ export const AppContainer = (props: AppContainerProps) => {
     20,
     Math.floor(terminalWidth * widthFraction) - 3,
   );
-  const suggestionsWidth = Math.max(20, Math.floor(terminalWidth * 0.8));
+  const suggestionsWidth = Math.max(20, Math.floor(terminalWidth * 1.0));
   const mainAreaWidth = Math.floor(terminalWidth * 0.9);
   const staticAreaMaxItemHeight = Math.max(terminalHeight * 4, 100);
 
@@ -578,6 +578,7 @@ Logging in with Google... Please restart Gemini CLI to continue.
     pendingHistoryItems: pendingGeminiHistoryItems,
     thought,
     cancelOngoingRequest,
+    loopDetectionConfirmationRequest,
   } = useGeminiStream(
     config.getGeminiClient(),
     historyManager.history,
@@ -976,6 +977,7 @@ Logging in with Google... Please restart Gemini CLI to continue.
       isFolderTrustDialogOpen ||
       !!shellConfirmationRequest ||
       !!confirmationRequest ||
+      !!loopDetectionConfirmationRequest ||
       isThemeDialogOpen ||
       isSettingsDialogOpen ||
       isAuthenticating ||
@@ -990,6 +992,7 @@ Logging in with Google... Please restart Gemini CLI to continue.
       isFolderTrustDialogOpen,
       shellConfirmationRequest,
       confirmationRequest,
+      loopDetectionConfirmationRequest,
       isThemeDialogOpen,
       isSettingsDialogOpen,
       isAuthenticating,
@@ -1034,6 +1037,7 @@ Logging in with Google... Please restart Gemini CLI to continue.
       commandContext,
       shellConfirmationRequest,
       confirmationRequest,
+      loopDetectionConfirmationRequest,
       geminiMdFileCount,
       streamingState,
       initError,
@@ -1113,6 +1117,7 @@ Logging in with Google... Please restart Gemini CLI to continue.
       commandContext,
       shellConfirmationRequest,
       confirmationRequest,
+      loopDetectionConfirmationRequest,
       geminiMdFileCount,
       streamingState,
       initError,
