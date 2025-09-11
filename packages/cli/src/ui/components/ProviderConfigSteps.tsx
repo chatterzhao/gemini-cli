@@ -4,7 +4,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import type React from 'react';
+import { useState, useEffect } from 'react';
 import { Box, Text, useInput } from 'ink';
 import { Colors } from '../colors.js';
 import type { CustomProviderConfig } from '../../config/settings.js';
@@ -30,7 +31,7 @@ interface StepConfig {
 
 export function ProviderConfigSteps({
   step,
-  config,
+  config: _config,
   onStepComplete,
   onBack,
   onCancel
@@ -155,7 +156,7 @@ export function ProviderConfigSteps({
         return;
       }
       
-      let value: any = input;
+      let value: string | string[] = input;
       if (step === 'models') {
         value = parseModels(input);
       }

@@ -4,8 +4,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import type React from 'react';
 import { Box, Text } from 'ink';
+import { useKeypress } from '../hooks/useKeypress.js';
 import { Colors } from '../colors.js';
 import { RadioButtonSelect } from './shared/RadioButtonSelect.js';
 import type { CustomProviderConfig } from '../../config/settings.js';
@@ -30,6 +31,16 @@ export function ProviderSelectionDialog({
   onSelect,
   onCancel
 }: ProviderSelectionDialogProps): React.JSX.Element {
+  // 监听 ESC 键取消操作
+  useKeypress(
+    (key) => {
+      if (key.name === 'escape') {
+        onCancel();
+      }
+    },
+    { isActive: true }
+  );
+
   const items = options.map(option => ({
     label: option.label,
     value: option

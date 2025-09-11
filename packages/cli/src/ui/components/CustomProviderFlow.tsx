@@ -4,8 +4,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
-import { useInput } from 'ink';
+import type React from 'react';
+import { useState } from 'react';
+import { useKeypress } from '../hooks/useKeypress.js';
 import type { LoadedSettings, CustomProviderConfig } from '../../config/settings.js';
 import { ProviderSelectionDialog } from './ProviderSelectionDialog.js';
 import { CustomProviderConfigForm } from './CustomProviderConfigForm.js';
@@ -31,27 +32,30 @@ export function CustomProviderFlow({
   const [selectedProvider, setSelectedProvider] = useState<CustomProviderConfig | null>(null);
   const [selectedAdapterType, setSelectedAdapterType] = useState<'openai' | 'anthropic' | undefined>(undefined);
 
-  useInput((_input, key) => {
-    if (key.escape) {
-      if (step === 'config') {
-        // 从配置界面返回适配器选择或列表
-        if (selectedProvider) {
-          // 编辑模式：返回列表
+  useKeypress(
+    (key) => {
+      if (key.name === 'escape') {
+        if (step === 'config') {
+          // 从配置界面返回适配器选择或列表
+          if (selectedProvider) {
+            // 编辑模式：返回列表
+            setStep('list');
+            setSelectedProvider(null);
+          } else {
+            // 新建模式：返回适配器选择
+            setStep('adapter_selection');
+          }
+        } else if (step === 'adapter_selection') {
+          // 从适配器选择返回列表
           setStep('list');
-          setSelectedProvider(null);
         } else {
-          // 新建模式：返回适配器选择
-          setStep('adapter_selection');
+          // 从列表界面取消
+          onCancel();
         }
-      } else if (step === 'adapter_selection') {
-        // 从适配器选择返回列表
-        setStep('list');
-      } else {
-        // 从列表界面取消
-        onCancel();
       }
-    }
-  });
+    },
+    { isActive: step !== 'config' } // 只有在非配置界面时才监听
+  );
 
   // 步骤1: 显示现有provider列表 + Add New
   if (step === 'list') {
@@ -103,7 +107,7 @@ export function CustomProviderFlow({
           adapterType: opt.type
         }))}
         onSelect={(option) => {
-          setSelectedAdapterType((option as any).adapterType);
+          setSelectedAdapterType((option as { adapterType: 'openai' | 'anthropic' }).adapterType);
           setStep('config');
         }}
         onCancel={() => setStep('list')}
@@ -137,6 +141,7 @@ export function CustomProviderFlow({
         setSelectedProvider(null);
       }}
       onModelUpdate={onModelUpdate}
+      isActive={true} // CustomProviderConfigForm 总是活跃的，因为它在最深层
     />
   );
 }

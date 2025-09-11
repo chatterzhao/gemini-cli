@@ -24,29 +24,29 @@ class TestAdapter extends BaseAdapter {
     super(userConfig);
   }
 
-  async generateContent(request: GenerateContentParameters): Promise<GenerateContentResponse> {
+  async generateContent(_request: GenerateContentParameters): Promise<GenerateContentResponse> {
     throw new Error('Not implemented for test');
   }
 
-  async generateContentStream(request: GenerateContentParameters): Promise<AsyncGenerator<GenerateContentResponse>> {
+  async generateContentStream(_request: GenerateContentParameters): Promise<AsyncGenerator<GenerateContentResponse>> {
     throw new Error('Not implemented for test');
   }
 
-  async countTokens(request: CountTokensParameters): Promise<CountTokensResponse> {
+  async countTokens(_request: CountTokensParameters): Promise<CountTokensResponse> {
     throw new Error('Not implemented for test');
   }
 
-  async embedContent(request: EmbedContentParameters): Promise<EmbedContentResponse> {
+  async embedContent(_request: EmbedContentParameters): Promise<EmbedContentResponse> {
     throw new Error('Not implemented for test');
   }
 
   // 暴露私有方法用于测试
-  testDeepMerge(target: any, source: any): any {
-    return (this as any).deepMerge(target, source);
+  testDeepMerge(target: unknown, source: unknown): unknown {
+    return (this as unknown as { deepMerge: (target: unknown, source: unknown) => unknown }).deepMerge(target, source);
   }
 
   testGetModelConfig(modelId: string) {
-    return (this as any).getModelConfig(modelId);
+    return (this as unknown as { getModelConfig: (modelId: string) => unknown }).getModelConfig(modelId);
   }
 }
 
@@ -203,7 +203,7 @@ describe('BaseAdapter', () => {
 
       // 模拟适配器加载配置
       const adapter = new TestAdapter(userConfigWithOverrides);
-      (adapter as any).adapterConfig = mockAdapterConfig;
+      (adapter as unknown as { adapterConfig: unknown }).adapterConfig = mockAdapterConfig;
 
       const modelConfig = adapter.testGetModelConfig('test-model');
 
@@ -222,7 +222,7 @@ describe('BaseAdapter', () => {
 
     it('should return null for non-existent model', () => {
       const adapter = new TestAdapter(userConfig);
-      (adapter as any).adapterConfig = {
+      (adapter as unknown as { adapterConfig: unknown }).adapterConfig = {
         defaultModels: {},
       };
 

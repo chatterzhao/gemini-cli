@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import type React from 'react';
 import { Box, Text } from 'ink';
 import { Colors } from '../colors.js';
 import { RadioButtonSelect } from './shared/RadioButtonSelect.js';
@@ -25,7 +25,7 @@ interface ModelSelectionDialogProps {
 export function ModelSelectionDialog({
   settings,
   onModelSelect,
-  onCancel
+  onCancel: _onCancel
 }: ModelSelectionDialogProps): React.JSX.Element {
   // 获取所有可用的模型选项
   const getModelOptions = (): ModelOption[] => {

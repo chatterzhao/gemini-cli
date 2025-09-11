@@ -4,8 +4,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
-import { Box, Text, useInput } from 'ink';
+import type React from 'react';
+import { useState, useEffect } from 'react';
+import { Box, Text } from 'ink';
+import { useKeypress } from '../hooks/useKeypress.js';
 import { Colors } from '../colors.js';
 import type { CustomProviderConfig } from '../../config/settings.js';
 
@@ -53,6 +55,7 @@ interface CustomProviderConfigFormProps {
   onCancel: () => void;
   onDelete?: (config: CustomProviderConfig) => void;
   onModelUpdate?: (config: CustomProviderConfig) => void;
+  isActive?: boolean; // 新增：控制键盘事件监听
 }
 
 export function CustomProviderConfigForm({
@@ -61,7 +64,8 @@ export function CustomProviderConfigForm({
   onComplete,
   onCancel,
   onDelete,
-  onModelUpdate
+  onModelUpdate,
+  isActive = true
 }: CustomProviderConfigFormProps): React.JSX.Element {
   // 初始化表单数据
   const [formData, setFormData] = useState<FormData>(() => {
@@ -141,7 +145,7 @@ export function CustomProviderConfigForm({
   const getFieldValue = (field: FieldType): string => {
     if (field.startsWith('model-')) {
       const [, indexStr, fieldName] = field.split('-');
-      const index = parseInt(indexStr);
+      const index = parseInt(indexStr, 10);
       const model = formData.models[index];
       if (!model) return '';
 
@@ -172,7 +176,7 @@ export function CustomProviderConfigForm({
   const setFieldValue = (field: FieldType, value: string) => {
     if (field.startsWith('model-')) {
       const [, indexStr, fieldName] = field.split('-');
-      const index = parseInt(indexStr);
+      const index = parseInt(indexStr, 10);
 
       setFormData(prev => {
         const newModels = [...prev.models];
@@ -183,10 +187,10 @@ export function CustomProviderConfigForm({
             model.modelId = value;
             break;
           case 'contextWindow':
-            model.contextWindow = parseInt(value) || 0;
+            model.contextWindow = parseInt(value, 10) || 0;
             break;
           case 'maxOutputTokens':
-            model.maxOutputTokens = parseInt(value) || 0;
+            model.maxOutputTokens = parseInt(value, 10) || 0;
             break;
           case 'supportedModalities':
             model.supportedModalities = value;
@@ -199,6 +203,8 @@ export function CustomProviderConfigForm({
             break;
           case 'vision':
             model.vision = value;
+            break;
+          default:
             break;
         }
 
@@ -272,10 +278,12 @@ export function CustomProviderConfigForm({
             newData.apiKey = value;
             break;
           case 'timeout':
-            newData.timeout = parseInt(value) || 0;
+            newData.timeout = parseInt(value, 10) || 0;
             break;
           case 'maxRetries':
-            newData.maxRetries = parseInt(value) || 0;
+            newData.maxRetries = parseInt(value, 10) || 0;
+            break;
+          default:
             break;
         }
         return newData;
@@ -307,24 +315,26 @@ export function CustomProviderConfigForm({
         }
       case 'apiKey':
         return null; // 已在上面检查过非空
-      case 'timeout':
-        const timeout = parseInt(value);
+      case 'timeout': {
+        const timeout = parseInt(value, 10);
         if (isNaN(timeout) || timeout <= 0) {
           return 'Timeout must be a positive number';
         }
         return null;
-      case 'maxRetries':
-        const retries = parseInt(value);
+      }
+      case 'maxRetries': {
+        const retries = parseInt(value, 10);
         if (isNaN(retries) || retries < 0) {
           return 'Max retries must be a non-negative number';
         }
         return null;
+      }
       default:
         if (field.includes('modelId')) {
           return null; // 已在上面检查过非空
         }
         if (field.includes('contextWindow') || field.includes('maxOutputTokens')) {
-          const num = parseInt(value);
+          const num = parseInt(value, 10);
           if (isNaN(num) || num <= 0) {
             return `${getFieldLabel(field)} must be a positive number`;
           }
@@ -350,19 +360,19 @@ export function CustomProviderConfigForm({
 
 
   // 键盘导航处理
-  useInput((input, key) => {
+  useKeypress((key) => {
     // 过滤终端焦点跟踪序列
-    if (input === '[I' || input === '[O' || input === '[o') {
+    if (key.sequence === '[I' || key.sequence === '[O' || key.sequence === '[o') {
       return; // 忽略焦点进入/离开事件
     }
 
     // 处理删除确认
     if (confirmDelete) {
-      if (key.escape || input.toLowerCase() === 'n') {
+      if (key.name === 'escape' || key.sequence?.toLowerCase() === 'n') {
         setConfirmDelete(null);
         return;
       }
-      if (input.toLowerCase() === 'y') {
+      if (key.sequence?.toLowerCase() === 'y') {
         // 确认删除
         if (confirmDelete.type === 'provider') {
           // 删除整个provider
@@ -374,6 +384,13 @@ export function CustomProviderConfigForm({
           }
         } else if (confirmDelete.type === 'model' && confirmDelete.modelIndex !== undefined) {
           // 删除模型
+          if (confirmDelete.isLastModel) {
+            // 如果是最后一个模型，不删除，而是显示提示
+            setErrors({ 'general': 'Cannot remove the last model. Use Ctrl+D to delete the entire provider.' });
+            setConfirmDelete(null);
+            return;
+          }
+          
           setFormData(prev => {
             const updatedFormData = {
               ...prev,
@@ -430,13 +447,14 @@ export function CustomProviderConfigForm({
       return; // 忽略其他按键
     }
 
-    if (key.escape) {
+    // ESC 键处理 - 只在没有确认删除对话框时处理
+    if (key.name === 'escape' && !confirmDelete) {
       onCancel();
       return;
     }
 
     // 处理退格和删除键
-    if (key.backspace || key.delete) {
+    if (key.name === 'backspace' || key.name === 'delete') {
       const newValue = inputValue.slice(0, -1);
       setInputValue(newValue);
       setFieldValue(currentField, newValue);
@@ -449,7 +467,7 @@ export function CustomProviderConfigForm({
     }
 
     // 过滤粘贴相关的控制序列
-    let cleanInput = (input || '')
+    let cleanInput = (key.sequence || '')
       // 过滤 ESC 开头的控制序列（如 \u001b[200~、\u001b[201~ 等）
       .replace(/\u001b\[[0-9;]*[a-zA-Z]/g, '') // eslint-disable-line no-control-regex
       // 过滤粘贴开始标记 [200~
@@ -481,14 +499,14 @@ export function CustomProviderConfigForm({
     const currentIndex = allFields.indexOf(currentField);
 
     // Tab/方向键导航
-    if (key.tab || key.downArrow) {
+    if (key.name === 'tab' || key.name === 'down') {
       const nextIndex = (currentIndex + 1) % allFields.length;
       setCurrentField(allFields[nextIndex]);
       setInputValue(getFieldValue(allFields[nextIndex]));
       return;
     }
 
-    if (key.upArrow) {
+    if (key.name === 'up') {
       const prevIndex = currentIndex > 0 ? currentIndex - 1 : allFields.length - 1;
       setCurrentField(allFields[prevIndex]);
       setInputValue(getFieldValue(allFields[prevIndex]));
@@ -496,7 +514,7 @@ export function CustomProviderConfigForm({
     }
 
     // Ctrl+A 添加新模型
-    if (key.ctrl && input === 'a') {
+    if (key.ctrl && (key.sequence === 'a' || key.sequence === '\x01' || key.name === 'a')) {
       setFormData(prev => ({
         ...prev,
         models: [...prev.models, createDefaultModel()]
@@ -504,58 +522,48 @@ export function CustomProviderConfigForm({
       return;
     }
 
-    // Ctrl+R 删除当前模型或provider
-    if (key.ctrl && input === 'r') {
+    // Ctrl+R 从底部删除模型
+    if (key.ctrl && (key.sequence === 'r' || key.sequence === '\x12' || key.name === 'r')) {
       if (formData.models.length === 0) {
-        if (initialConfig) {
-          // 编辑模式：删除整个provider
-          setConfirmDelete({ 
-            type: 'provider'
-          });
-        } else {
-          // 新建模式：返回上级界面
-          onCancel();
-          return;
-        }
-      } else if (currentField.startsWith('model-')) {
-        // 删除当前模型
-        const [, indexStr] = currentField.split('-');
-        const index = parseInt(indexStr);
-        const modelId = formData.models[index]?.modelId || `Model ${index + 1}`;
-        const isLastModel = formData.models.length === 1;
+        // 没有模型时，提示使用 Ctrl+D 删除 provider
+        setErrors({ 'general': 'No models to remove. Use Ctrl+D to delete the provider.' });
+      } else {
+        // 删除最后一个模型（从底部删除）
+        const lastIndex = formData.models.length - 1;
+        const lastModel = formData.models[lastIndex];
+        const modelId = lastModel?.modelId || `Model ${lastIndex + 1}`;
         
         setConfirmDelete({ 
           type: 'model',
-          modelIndex: index, 
+          modelIndex: lastIndex, 
           modelId,
-          isLastModel
-        });
-      } else if (formData.models.length === 1) {
-        // 当前焦点不在模型字段上，但只有一个模型，提示删除最后一个模型
-        const index = 0;
-        const modelId = formData.models[index]?.modelId || `Model ${index + 1}`;
-        setConfirmDelete({ 
-          type: 'model',
-          modelIndex: index, 
-          modelId,
-          isLastModel: true
-        });
-      } else {
-        // 当前焦点不在模型字段上，且有多个模型，直接删除整个 provider
-        setConfirmDelete({ 
-          type: 'provider'
+          isLastModel: formData.models.length === 1
         });
       }
       return;
     }
 
+    // Ctrl+D 删除整个 provider
+    if (key.ctrl && (key.sequence === 'd' || key.sequence === '\x04' || key.name === 'd')) {
+      if (initialConfig) {
+        // 编辑模式：删除整个provider
+        setConfirmDelete({ 
+          type: 'provider'
+        });
+      } else {
+        // 新建模式：直接取消
+        onCancel();
+      }
+      return;
+    }
+
     // Enter 处理
-    if (key.return) {
+    if (key.name === 'return') {
       // 提交表单
       handleSubmit();
       return;
     }
-  });
+  }, { isActive });
 
   // 提交表单
   const handleSubmit = () => {
@@ -719,6 +727,13 @@ export function CustomProviderConfigForm({
         </Box>
       ))}
 
+      {/* 显示通用错误信息 */}
+      {errors['general'] && (
+        <Box borderStyle="single" borderColor={Colors.AccentRed} paddingX={1} marginY={1}>
+          <Text color={Colors.AccentRed}>⚠ {errors['general']}</Text>
+        </Box>
+      )}
+
       <Box borderStyle="single" borderColor={Colors.Gray} paddingX={1} flexDirection="column">
         {confirmDelete ? (
           <Box flexDirection="column">
@@ -728,15 +743,10 @@ export function CustomProviderConfigForm({
                 : `Remove model "${confirmDelete.modelId}"?`
               } Y to confirm, N/Esc to cancel
             </Text>
-            {confirmDelete.type === 'model' && confirmDelete.isLastModel && (
-              <Text color="#ff6666">
-                Note: This is the last model. After deletion, you can press Ctrl+R again to remove the entire provider.
-              </Text>
-            )}
           </Box>
         ) : (
           <Text color={Colors.Gray}>
-            Tab/↑↓ Navigate • Enter Submit/Toggle • Ctrl+A Add Model • Ctrl+R Remove model(Tab/↑↓ Navigate focus model first)/provider • Esc Cancel
+            Tab/↑↓ Navigate • Enter Submit/Toggle • Ctrl+A Add Model • Ctrl+R Remove Model (from bottom) • Ctrl+D Delete Provider • Esc Cancel
           </Text>
         )}
       </Box>

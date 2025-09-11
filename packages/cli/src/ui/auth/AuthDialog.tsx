@@ -5,44 +5,47 @@
  */
 
 import type React from 'react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Box, Text } from 'ink';
 import { Colors } from '../colors.js';
-import { RadioButtonSelect } from './shared/RadioButtonSelect.js';
+import { RadioButtonSelect } from '../components/shared/RadioButtonSelect.js';
 import type { LoadedSettings } from '../../config/settings.js';
 import { SettingScope } from '../../config/settings.js';
-import { AuthType } from '@google/gemini-cli-core';
-import { validateAuthMethod } from '../../config/auth.js';
-import { CustomProviderFlow } from './CustomProviderFlow.js';
+
+import { CustomProviderFlow } from '../components/CustomProviderFlow.js';
+import {
+  AuthType,
+  clearCachedCredentialFile,
+  type Config,
+} from '@google/gemini-cli-core';
 import { useKeypress } from '../hooks/useKeypress.js';
+import { AuthState } from '../types.js';
+import { runExitCleanup } from '../../utils/cleanup.js';
+import { validateAuthMethodWithSettings } from './useAuth.js';
 
 interface AuthDialogProps {
-  onSelect: (authMethod: AuthType | undefined, scope: SettingScope) => void;
+  config: Config;
   settings: LoadedSettings;
-  initialErrorMessage?: string | null;
+  setAuthState: (state: AuthState) => void;
+  authError: string | null;
+  onAuthError: (error: string) => void;
 }
 
-function parseDefaultAuthType(
-  defaultAuthType: string | undefined,
-): AuthType | null {
-  if (
-    defaultAuthType &&
-    Object.values(AuthType).includes(defaultAuthType as AuthType)
-  ) {
-    return defaultAuthType as AuthType;
-  }
-  return null;
-}
+const parseDefaultAuthType = (envValue?: string): AuthType | null => {
+  if (!envValue) return null;
+  return Object.values(AuthType).includes(envValue as AuthType) ? envValue as AuthType : null;
+};
 
 export function AuthDialog({
-  onSelect,
+  config,
   settings,
-  initialErrorMessage,
+  setAuthState,
+  authError,
+  onAuthError,
 }: AuthDialogProps): React.JSX.Element {
-  const [showCustomProviderFlow, setShowCustomProviderFlow] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(() => {
-    if (initialErrorMessage) {
-      return initialErrorMessage;
+    if (authError) {
+      return authError;
     }
 
     const defaultAuthType = parseDefaultAuthType(
@@ -64,7 +67,11 @@ export function AuthDialog({
     }
     return null;
   });
-  const items = [
+
+  const [showCustomProviderFlow, setShowCustomProviderFlow] = useState(false);
+  
+
+  let items = [
     {
       label: 'Login with Google',
       value: AuthType.LOGIN_WITH_GOOGLE,
@@ -85,14 +92,26 @@ export function AuthDialog({
     { label: 'Custom Provider', value: AuthType.CUSTOM_PROVIDER },
   ];
 
-  const initialAuthIndex = items.findIndex((item) => {
+  if (settings.merged.security?.auth?.enforcedType) {
+    items = items.filter(
+      (item) => item.value === settings.merged.security?.auth?.enforcedType,
+    );
+  }
+
+  let defaultAuthType = null;
+  const defaultAuthTypeEnv = process.env['GEMINI_DEFAULT_AUTH_TYPE'];
+  if (
+    defaultAuthTypeEnv &&
+    Object.values(AuthType).includes(defaultAuthTypeEnv as AuthType)
+  ) {
+    defaultAuthType = defaultAuthTypeEnv as AuthType;
+  }
+
+  let initialAuthIndex = items.findIndex((item) => {
     if (settings.merged.security?.auth?.selectedType) {
       return item.value === settings.merged.security.auth.selectedType;
     }
 
-    const defaultAuthType = parseDefaultAuthType(
-      process.env['GEMINI_DEFAULT_AUTH_TYPE'],
-    );
     if (defaultAuthType) {
       return item.value === defaultAuthType;
     }
@@ -103,6 +122,35 @@ export function AuthDialog({
 
     return item.value === AuthType.LOGIN_WITH_GOOGLE;
   });
+  if (settings.merged.security?.auth?.enforcedType) {
+    initialAuthIndex = 0;
+  }
+
+  const onSelect = useCallback(
+    async (authType: AuthType | undefined, scope: SettingScope) => {
+      if (authType) {
+        await clearCachedCredentialFile();
+
+        settings.setValue(scope, 'security.auth.selectedType', authType);
+        if (
+          authType === AuthType.LOGIN_WITH_GOOGLE &&
+          config.isBrowserLaunchSuppressed()
+        ) {
+          runExitCleanup();
+          console.log(
+            `
+----------------------------------------------------------------
+Logging in with Google... Please restart Gemini CLI to continue.
+----------------------------------------------------------------
+            `,
+          );
+          process.exit(0);
+        }
+      }
+      setAuthState(AuthState.Unauthenticated);
+    },
+    [settings, config, setAuthState],
+  );
 
   const handleAuthSelect = (authMethod: AuthType) => {
     // 特殊处理 Custom Provider - 不走验证，直接显示配置流程
@@ -112,9 +160,10 @@ export function AuthDialog({
     }
     
     // 原有逻辑：其他认证方式的验证
-    const error = validateAuthMethod(authMethod);
+    const error = validateAuthMethodWithSettings(authMethod, settings);
     if (error) {
       setErrorMessage(error);
+      onAuthError(error);
     } else {
       setErrorMessage(null);
       onSelect(authMethod, SettingScope.User);
@@ -132,12 +181,12 @@ export function AuthDialog({
         
         // Prevent exit if there is an error message.
         // This means they user is not authenticated yet.
-        if (errorMessage) {
+        if (authError) {
           return;
         }
         if (settings.merged.security?.auth?.selectedType === undefined) {
           // Prevent exiting if no auth method is set
-          setErrorMessage(
+          onAuthError(
             'You must select an auth method to proceed. Press Ctrl+C twice to exit.',
           );
           return;
@@ -145,7 +194,7 @@ export function AuthDialog({
         onSelect(undefined, SettingScope.User);
       }
     },
-    { isActive: true },
+    { isActive: !showCustomProviderFlow }, // 当显示 CustomProviderFlow 时停止监听
   );
 
   // 条件渲染：显示 Custom Provider 配置流程
@@ -153,7 +202,9 @@ export function AuthDialog({
     return (
       <CustomProviderFlow
         settings={settings}
-        onComplete={(providerConfig) => {
+        // 由于 CustomProviderFlow 组件的类型定义未知，暂时使用 any 类型
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        onComplete={(providerConfig: any) => {
           // 配置完成后直接设置认证类型并关闭对话框
           settings.setValue(SettingScope.User, 'selectedAuthType', AuthType.CUSTOM_PROVIDER);
           settings.setValue(SettingScope.User, 'currentProvider', providerConfig.id);
@@ -166,7 +217,7 @@ export function AuthDialog({
           setShowCustomProviderFlow(false);
         }}
         onCancel={() => setShowCustomProviderFlow(false)}
-        onDelete={(providerId) => {
+        onDelete={(providerId: string) => {
           // 删除 provider
           const newCustomProviders = { ...settings.merged.customProviders };
           delete newCustomProviders[providerId];
@@ -180,7 +231,9 @@ export function AuthDialog({
           
           setShowCustomProviderFlow(false);
         }}
-        onModelUpdate={(providerConfig) => {
+        // 由于 CustomProviderFlow 组件的类型定义未知，暂时使用 any 类型
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        onModelUpdate={(providerConfig: any) => {
           // 更新模型配置
           settings.setValue(SettingScope.User, 'customProviders', {
             ...settings.merged.customProviders,
@@ -215,9 +268,9 @@ export function AuthDialog({
           onSelect={handleAuthSelect}
         />
       </Box>
-      {errorMessage && (
+      {(authError || errorMessage) && (
         <Box marginTop={1}>
-          <Text color={Colors.AccentRed}>{errorMessage}</Text>
+          <Text color={Colors.AccentRed}>{authError || errorMessage}</Text>
         </Box>
       )}
       <Box marginTop={1}>

@@ -6,10 +6,10 @@
 
 import { AuthType } from '@google/gemini-cli-core';
 import { loadEnvironment, loadSettings } from './settings.js';
-import { homedir } from 'os';
+import { homedir } from 'node:os';
 
 export function validateAuthMethod(authMethod: string): string | null {
-  const settings = loadSettings(process.cwd());
+  const settings = loadSettings(homedir());
   loadEnvironment(settings.merged);
   
   // Custom Provider 绕过 Google 认证验证

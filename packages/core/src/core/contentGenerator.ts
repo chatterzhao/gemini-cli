@@ -105,7 +105,7 @@ export type ContentGeneratorConfig = {
 export function createContentGeneratorConfig(
   config: Config,
   authType: AuthType | undefined,
-  customProviderSettings?: { currentProvider?: string; customProviders?: Record<string, CustomProviderConfig> }
+  customProviderSettings?: { currentProvider?: string; currentModel?: string; customProviders?: Record<string, CustomProviderConfig> }
 ): ContentGeneratorConfig {
   const geminiApiKey = process.env['GEMINI_API_KEY'] || undefined;
   const googleApiKey = process.env['GOOGLE_API_KEY'] || undefined;
@@ -149,13 +149,17 @@ export function createContentGeneratorConfig(
   // Handle custom provider
   if (authType === AuthType.CUSTOM_PROVIDER && customProviderSettings?.currentProvider && customProviderSettings?.customProviders) {
     const currentProviderId = customProviderSettings.currentProvider;
+    const currentModel = customProviderSettings.currentModel;
     const customProviders = customProviderSettings.customProviders;
     const providerConfig = customProviders[currentProviderId];
     
     if (providerConfig) {
       contentGeneratorConfig.customProviderConfig = providerConfig;
-      // Use the model from the custom provider if available, otherwise keep the default
-      if (providerConfig.models && providerConfig.models.length > 0) {
+      // Use the specified current model if available and valid for this provider
+      if (currentModel && providerConfig.models && providerConfig.models.includes(currentModel)) {
+        contentGeneratorConfig.model = currentModel;
+      } else if (providerConfig.models && providerConfig.models.length > 0) {
+        // Fallback to first model if currentModel is not valid for this provider
         contentGeneratorConfig.model = providerConfig.models[0];
       }
     }

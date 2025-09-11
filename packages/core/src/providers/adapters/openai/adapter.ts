@@ -102,9 +102,9 @@ export class OpenAIAdapter extends BaseAdapter {
       error instanceof Error
         ? error.message.toLowerCase()
         : String(error).toLowerCase();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     const errorCode = (error as any)?.code;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     const errorType = (error as any)?.type;
 
     // 检查常见的超时错误指示符
