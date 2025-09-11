@@ -59,7 +59,7 @@ export function updateCoderAgentCardUrl(port: number) {
   coderAgentCard.url = `http://localhost:${port}/`;
 }
 
-export async function createApp() {
+export async function createApp(): Promise<express.Application> {
   try {
     // loadEnvironment() is called within getConfig now
     const bucketName = process.env['GCS_BUCKET_NAME'];

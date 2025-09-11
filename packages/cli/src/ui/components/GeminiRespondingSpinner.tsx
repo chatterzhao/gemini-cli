@@ -27,7 +27,7 @@ interface GeminiRespondingSpinnerProps {
 
 export const GeminiRespondingSpinner: React.FC<
   GeminiRespondingSpinnerProps
-> = ({ nonRespondingDisplay, spinnerType = 'dots' }) => {
+> = ({ nonRespondingDisplay, spinnerType = 'dots3' }) => {
   const streamingState = useStreamingContext();
   const isScreenReaderEnabled = useIsScreenReaderEnabled();
   if (streamingState === StreamingState.Responding) {
@@ -53,7 +53,7 @@ interface GeminiSpinnerProps {
 }
 
 export const GeminiSpinner: React.FC<GeminiSpinnerProps> = ({
-  spinnerType = 'dots',
+  spinnerType = 'dots3',
   altText,
 }) => {
   const isScreenReaderEnabled = useIsScreenReaderEnabled();
@@ -61,7 +61,8 @@ export const GeminiSpinner: React.FC<GeminiSpinnerProps> = ({
     <Text>{altText}</Text>
   ) : (
     <Text color={theme.text.primary}>
-      <Spinner type={spinnerType} />
+      {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+      <Spinner type={spinnerType as any} />
     </Text>
   );
 };

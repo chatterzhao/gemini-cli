@@ -36,7 +36,7 @@ const argv = yargs(hideBin(process.argv))
     alias: 'skip-npm-install-build',
     type: 'boolean',
     default: false,
-    description: 'skip npm install + npm run build',
+    description: 'skip cnpm install + npm run build',
   })
   .option('f', {
     alias: 'dockerfile',
@@ -86,7 +86,7 @@ if (!baseImage?.length) {
 }
 
 if (!argv.s) {
-  execSync('npm install', { stdio: 'inherit' });
+  execSync('cnpm install', { stdio: 'inherit' });
   execSync('npm run build --workspaces', { stdio: 'inherit' });
 }
 

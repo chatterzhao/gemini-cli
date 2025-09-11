@@ -467,7 +467,7 @@ describe('WriteFileTool', () => {
 
       it('should call openDiff and await it when in IDE mode and connected', async () => {
         const filePath = path.join(rootDir, 'ide_confirm_file.txt');
-        const params = { file_path: filePath, content: 'test' };
+        const params = { absolute_path: filePath, content: 'test' };
         const invocation = tool.build(params);
 
         const confirmation = (await invocation.shouldConfirmExecute(
@@ -486,7 +486,7 @@ describe('WriteFileTool', () => {
       it('should not call openDiff if not in IDE mode', async () => {
         mockConfigInternal.getIdeMode.mockReturnValue(false);
         const filePath = path.join(rootDir, 'ide_disabled_file.txt');
-        const params = { file_path: filePath, content: 'test' };
+        const params = { absolute_path: filePath, content: 'test' };
         const invocation = tool.build(params);
 
         await invocation.shouldConfirmExecute(abortSignal);
@@ -499,7 +499,7 @@ describe('WriteFileTool', () => {
           status: IDEConnectionStatus.Disconnected,
         });
         const filePath = path.join(rootDir, 'ide_disconnected_file.txt');
-        const params = { file_path: filePath, content: 'test' };
+        const params = { absolute_path: filePath, content: 'test' };
         const invocation = tool.build(params);
 
         await invocation.shouldConfirmExecute(abortSignal);
@@ -509,7 +509,7 @@ describe('WriteFileTool', () => {
 
       it('should update params.content with IDE content when onConfirm is called', async () => {
         const filePath = path.join(rootDir, 'ide_onconfirm_file.txt');
-        const params = { file_path: filePath, content: 'original-content' };
+        const params = { absolute_path: filePath, content: 'original-content' };
         const invocation = tool.build(params);
 
         // This is the key part: get the confirmation details
@@ -529,7 +529,7 @@ describe('WriteFileTool', () => {
 
       it('should not await ideConfirmation promise', async () => {
         const filePath = path.join(rootDir, 'ide_no_await_file.txt');
-        const params = { file_path: filePath, content: 'test' };
+        const params = { absolute_path: filePath, content: 'test' };
         const invocation = tool.build(params);
 
         let diffPromiseResolved = false;

@@ -70,7 +70,7 @@ vi.mock('../config/config.js', async () => {
 });
 
 describe('Agent Server Endpoints', () => {
-  let app: express.Express;
+  let app: express.Application;
   let server: Server;
   let testWorkspace: string;
 

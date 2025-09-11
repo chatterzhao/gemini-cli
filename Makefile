@@ -6,7 +6,7 @@ help:
 	@echo "Makefile for gemini-cli"
 	@echo ""
 	@echo "Usage:"
-	@echo "  make install          - Install npm dependencies"
+	@echo "  make install          - Install cnpm dependencies"
 	@echo "  make build            - Build the main project"
 	@echo "  make build-all        - Build the main project and sandbox"
 	@echo "  make test             - Run the test suite"
@@ -21,7 +21,7 @@ help:
 	@echo "  make create-alias     - Create a 'gemini' alias for your shell"
 
 install:
-	npm install
+	cnpm install
 
 build:
 	npm run build

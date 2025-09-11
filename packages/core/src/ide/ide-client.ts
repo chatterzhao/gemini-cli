@@ -549,7 +549,8 @@ export class IdeClient {
       return new Response(response.body as ReadableStream<unknown> | null, {
         status: response.status,
         statusText: response.statusText,
-        headers: response.headers,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        headers: response.headers as any,
       });
     };
   }

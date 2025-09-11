@@ -94,7 +94,7 @@ vi.mock('@google/gemini-cli-core', async () => {
 });
 
 describe('E2E Tests', () => {
-  let app: express.Express;
+  let app: express.Application;
   let server: Server;
 
   beforeAll(async () => {
